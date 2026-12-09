@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.1-SNAPSHOT. Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.2-SNAPSHOT (toolbar widget reworked, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -15,7 +15,7 @@ SafetyLight reads that tooltip (public Eclipse API only), extracts `host:port`, 
 shows the resulting environment. A server that no rule matches is shown as **UNKNOWN** (a warning colour), never as DEV.
 
 - Active editor with a server: that server's environment.
-- Active editor without a server (text editor, Welcome, ...): the last known state, always marked and hatched, and never
+- Active editor without a server (text editor, Welcome, ...): the last known state, always marked (text and a warning sign; the hatch was dropped with the native label), and never
   shown as a less critical environment than it could be. A last UAT/PROD keeps its colour with the text `PROD (last)`
   (shown even if "show text" is off). A last DEV/SIT/UNKNOWN is shown in the UNKNOWN warning style as `last: DEV`.
 - Editor that looks like a server asset (tooltip contains `@`) but cannot be parsed: UNKNOWN (`UNKNOWN (unreadable)`).
@@ -54,9 +54,19 @@ The light is contributed to the main toolbar (`toolbar:org.eclipse.ui.main.toolb
 such contributions is unverified. If it does not appear, open **Window > Show View > Other > SafetyLight > SafetyLight**: the
 view shows the same light and text plus server and package, from the same state model.
 
-The light sizes itself from the real text extent and the font in use (bold), with a DPI-aware scale, a minimum height of about
-22 px at 100% zoom, and long labels shortened with `...`. This sizing is UNVERIFIED in Designer; if it is still wrong, send a
-screenshot and the Designer display scaling setting.
+### Toolbar sizing history (honest status)
+
+Two custom-painted attempts failed in Designer: 0.1.0 showed a very wide, few-pixel-high bar; 0.1.1 (DPI-aware sizing and
+toolbar re-layout) was clipped and about half as tall as the neighbouring toolbar buttons, with clipped text and a tiny light.
+This version stops computing sizes: the indicator is a plain composite with ONE native label (text such as `● DEV`,
+`● ⚠ PROD (last)`, `● DEV (manual) - active server is PROD`, ellipsized at 40 characters), with the environment colours,
+a bold font and a small layout margin. SWT/Windows measure it with the real font and DPI. **All sizing is UNVERIFIED until you
+report.** For ASCII-only symbols (`*`, `!`) add `-Dsafetylight.ascii=true` to `eclipse.ini` after `-vmargs`.
+
+**If the size is still wrong:** click the indicator, choose **Copy SafetyLight diagnostics** and paste the text back together
+with a screenshot and the Windows display scaling. The diagnostics now also contain the control chain from the label up to the
+shell (class simple names, bounds, sizes), the label font height, display DPI, monitor zoom, the label's preferred size and
+the bounds of the tool items next to it in the toolbar. They contain no host names, packages or other plug-ins' texts.
 
 ## What is verified and what is not
 
@@ -68,8 +78,8 @@ screenshot and the Designer display scaling setting.
 | Tooltips of other editor types (mapping, schema, document type, adapter, ...) | UNVERIFIED; unknown formats give "no server" |
 | Window-title parsing (`Workspace - host:port@package/...`, user-reported) | UNVERIFIED, only a fallback when no editor is active |
 | Toolbar control is detected and shown in Designer 11.1; `[DEV]` title prefix works (user photo) | USER-OBSERVED |
-| First toolbar sizing (very wide, few pixels tall, clipped text) | USER-OBSERVED as wrong; replaced |
-| DPI-aware sizing (real text extent, font-derived scale, ellipsis, toolbar re-layout), painting, dark theme | UNVERIFIED (compile-checked and pure math unit-tested only) |
+| 0.1.0 custom-painted toolbar sizing (very wide, few pixels tall) and 0.1.1 DPI-aware sizing (clipped, half height) | USER-OBSERVED as wrong; replaced |
+| Native-label indicator (size, vertical centring, colours, `⚠`/`●` glyphs in Designer's font, dark theme, re-layout after text change) | UNVERIFIED (compile-checked; text/colour rules unit-tested) |
 | Fallback view, preference page, menu, clipboard action | UNVERIFIED (compile-checked only) |
 | Re-applying the title prefix after the workbench resets the title | UNVERIFIED |
 | Part activation / property events fire as expected for Designer's editors | UNVERIFIED |

@@ -5,6 +5,7 @@ import org.brlog.safetylight.state.SafetyService;
 import org.eclipse.swt.dnd.Clipboard;
 import org.eclipse.swt.dnd.TextTransfer;
 import org.eclipse.swt.dnd.Transfer;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.dialogs.PreferencesUtil;
@@ -16,8 +17,9 @@ final class Actions {
     private Actions() {
     }
 
-    static void copyDiagnostics(Display display, SafetyService service) {
-        String text = service.diagnostics();
+    /** @param probe the indicator's label whose layout is described too (may be null) */
+    static void copyDiagnostics(Display display, SafetyService service, Control probe) {
+        String text = service.diagnostics() + LayoutDiagnostics.describe(probe);
         Clipboard cb = new Clipboard(display);
         try {
             cb.setContents(new Object[] { text }, new Transfer[] { TextTransfer.getInstance() });

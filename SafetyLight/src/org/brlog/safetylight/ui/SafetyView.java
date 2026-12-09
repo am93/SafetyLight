@@ -32,9 +32,9 @@ public class SafetyView extends ViewPart {
         service = WindowRegistry.serviceFor(w);
         root = new Composite(parent, SWT.NONE);
         root.setLayout(new GridLayout(1, false));
-        IndicatorCanvas canvas = new IndicatorCanvas(root, w, service);
-        // size comes from the canvas' own DPI-aware computeSize; no fixed pixel hints
-        canvas.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
+        IndicatorPanel indicator = new IndicatorPanel(root, w, service);
+        // native label: SWT measures it, no pixel hints
+        indicator.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
         server = new Label(root, SWT.NONE);
         server.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         source = new Label(root, SWT.NONE);

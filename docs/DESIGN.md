@@ -7,8 +7,9 @@
   `com.softwareag.is.ui.navigator.input.ISAssetEditorInput`, not a workspace file. SafetyLight does not depend on that class.
 - **USER-REPORTED, UNVERIFIED:** the window title contains the same text (`Workspace - host:port@package/...`).
 - **USER-OBSERVED (photo, Designer 11.1, Windows 11, high DPI):** the toolbar control is detected and shown, and the `[DEV]`
-  window-title prefix works. The first toolbar version was sized wrongly: a very wide, only a few pixels tall bar with tiny,
-  clipped text. The sizing described under "DPI-aware sizing" is the fix and is itself **UNVERIFIED** until retested.
+  window-title prefix works. Two custom-painted toolbar versions were wrong: 0.1.0 was a very wide, only a few pixels tall bar;
+  0.1.1 (DPI-aware sizing) was clipped, about half as tall as the neighbouring buttons, with a tiny light. The current native-label
+  version (see "Native-label indicator") is **UNVERIFIED** until retested.
 - **UNVERIFIED:** everything else that runs inside Designer: painting details, event behaviour, view, preference page,
   behaviour of other editor types.
 
@@ -22,7 +23,7 @@
 | `settings` | `ColorProfile`, `Contrast`, `Settings`, `SettingsCodec` | yes |
 | `state` | `Detection`, `StateResolver` (pure), `SafetyService` (per-window state + listeners) | yes |
 | `metrics` | `Metrics` counters and diagnostics text | yes |
-| `ui` | `WindowTracker`, `WindowRegistry`, `SettingsStore`, `IndicatorCanvas`, `IndicatorControl`, `SafetyView`, `SafetyPreferencePage`, `RuleDialog`, `TitlePrefix`, `Actions` | only static helpers of `TitlePrefix` |
+| `ui` | `WindowTracker`, `WindowRegistry`, `SettingsStore`, `IndicatorPanel`, `IndicatorText`, `LayoutDiagnostics`, `IndicatorControl`, `SafetyView`, `SafetyPreferencePage`, `RuleDialog`, `TitlePrefix`, `Actions` | static helpers of `TitlePrefix` and `IndicatorText` (text/colour rules) |
 
 ## Flow
 
@@ -37,8 +38,8 @@
    be parsed, the detection is `Detection.UNPARSEABLE` (UNKNOWN, never "last known"). Only when **no** editor is active at all, the window title is parsed as a last resort.
 4. `StateResolver` turns (detection, last server state, manual override, rules) into a `SafetyState`. `SafetyService` notifies
    listeners only if the new state is not equal to the previous one.
-5. `IndicatorCanvas` / `SafetyView` coalesce notifications into one `Display.asyncExec` and repaint only if something that is
-   drawn changed. `TitlePrefix` (default OFF, unverified) sets `[ENV] ` on the shell text only when it is missing (one
+5. `IndicatorPanel` (toolbar and `SafetyView`) coalesce notifications into one `Display.asyncExec` and update the label only if text or colours
+   changed. `TitlePrefix` (default OFF, unverified) sets `[ENV] ` on the shell text only when it is missing (one
    coalesced asyncExec per event; also on shell activation). It remembers the exact prefix it applied and removes only that
    string (when disabled or on dispose), never a foreign `[dev] ` / `[PROD] `.
 
@@ -64,24 +65,34 @@ State (safety principle: never display something as less critical than what coul
   Stale or manual states always show their text, whatever "show text" says.
 UNKNOWN is a purple warning style with white text.
 
-## DPI-aware sizing (UNVERIFIED in Designer)
+## Native-label indicator (UNVERIFIED in Designer)
 
-Suspected cause of the squashed bar (HYPOTHESIS, not proven): the old `computeSize` used constants and an average-character
-based width with a 22 character minimum, measured with the default font, and nothing re-laid out the toolbar item reliably;
-the tool item therefore got a wrong width and a height that did not come from the real font. What is certain is only the
-symptom in the photo.
+History, stated plainly: two custom-painting attempts failed in Designer. 0.1.0: the canvas showed as a very wide bar a few
+pixels high. 0.1.1: `computeSize`/`computeWidth` from font metrics with a font-derived scale plus `ToolItem.setWidth` and a
+parent relayout made it "even worse": from the user photo, CERTAIN: the green widget is a wide bar, clearly shorter than its
+neighbouring toolbar buttons (roughly 60% of their height), the text is clipped top and bottom, and the light is tiny. The photo
+cannot show why. HYPOTHESES only: the toolbar host (e4 tool control wrapper) fixes the item height itself and ignores or
+overrides our preferred height, so hand-computed sizes cannot be right; hand-scaling may also double-scale on a hi-DPI monitor.
 
-Now `IndicatorCanvas.computeSize` measures with a `GC` using the font actually in use (bold), and `LabelLayoutMath` (SWT-free,
-unit-tested) turns the measurements into sizes: height = max(font height + 2 x 4, 22) and width = padding + light + gap +
-text extent + padding, all multiplied by a scale factor. The factor is `fontHeight / 16`, clamped to 1..4: it follows the font
-the widget really uses, so it is right whether SWT autoscales (points) or reports raw pixels, and avoids scaling twice. Long
-labels (`DEV (manual) - active server is PROD`) are capped at 30 average characters and ellipsized with `...` (the tooltip
-keeps the full text). `IndicatorControl.computeWidth` returns the same preferred width for the toolbar item. When a state
-change alters the preferred size, `apply()` updates the width of the hosting separator `ToolItem` (found by walking up to the
-`ToolBar`) and calls `layout(true, true)` on the parent and `requestLayout()`, only if the size actually changed and never from
-inside a layout pass. Painting uses `getClientArea()`, centres light and text vertically, fills the whole area with the
-environment colour, draws the light with a 1 px outline, and uses the contrast text colour (stored colours below 4.5:1 are
-replaced by black or white). Stale states keep the hatch. The fallback view uses the same canvas.
+So there is no custom painting and no size arithmetic any more. `IndicatorPanel` is a plain `Composite` (GridLayout, margins
+6 x 2 layout units, which SWT scales) holding ONE native `Label` (`SWT.CENTER`). The label text is built by the pure
+`IndicatorText.build(state, showText, ascii)`: `●` (light), then `⚠` for stale or UNKNOWN states, then the state label
+(ellipsized at 40 characters with `...`), e.g. `● DEV`, `● ⚠ PROD (last)`. With "show text" off only the light is shown, except for
+stale and manual states. `-Dsafetylight.ascii=true` swaps the symbols for `*` and `!`; the words `(last)`, `(manual)`, `UNKNOWN`
+come from the state label, so the state is unmistakable even if a glyph does not render. Background is the environment colour;
+foreground the contrast-safe colour (stored colours below 4.5:1 are replaced by black or white); the font is the label's font
+made bold, disposed with the widget. The hatch of stale states was dropped.
+
+Layout: the label has `GridData(FILL, CENTER, grab, grab)`: horizontally it fills, vertically it is centred instead of filling,
+because a native Windows label draws its text at the top of its client area, so a label stretched to a taller toolbar would
+look top-aligned; the composite carries the same background, so the band still fills the host's full height. No `computeSize`,
+`computeWidth` or `ToolItem.setWidth` overrides. After the text of an existing indicator changed, exactly one `requestLayout()`
+runs from the UI-thread update (never inside a layout pass) so the host can recompute the native preferred width.
+
+Diagnostics for the next iteration: "Copy SafetyLight diagnostics" appends `LayoutDiagnostics` output: control chain from label
+to shell (class simple names, `getBounds()`, `getSize()`), label font height (points and GC metrics, pixels), `Display.getDPI()`,
+`Monitor.getZoom()` (present in SWT 3.121 of Eclipse 4.25), the label's `computeSize(DEFAULT, DEFAULT)` and the bounds of the
+sibling `ToolItem`s of the first `ToolBar` in the chain. No texts, tooltips, hosts or packages.
 
 ## Performance and robustness
 
