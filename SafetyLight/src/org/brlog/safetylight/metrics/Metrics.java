@@ -16,6 +16,13 @@ public final class Metrics {
     private final AtomicLong itemUpdates = new AtomicLong();
     private volatile String lastIconLabel = "(none yet)";
 
+    private volatile String imageInfo = "(no badge generated yet)";
+    private volatile String setIcon = "not called";
+    private volatile String setText = "not called";
+    private volatile String setTooltip = "not called";
+    private volatile String lastError = "";
+    private volatile String elementClass = "(none yet)";
+
     public void event() {
         events.incrementAndGet();
     }
@@ -41,6 +48,37 @@ public final class Metrics {
     public void itemUpdated(String label) {
         itemUpdates.incrementAndGet();
         lastIconLabel = label;
+    }
+
+    /** Description of the last generated badge image (see BadgeImages.describe). */
+    public void imageInfo(String info) {
+        imageInfo = info;
+    }
+
+    /** Outcome of one UIElement call: {@code step} is icon, text or tooltip; {@code error} null when it succeeded. */
+    public void itemStep(String step, String error) {
+        String r = error == null ? "ok" : "failed";
+        if ("icon".equals(step)) {
+            setIcon = r;
+        } else if ("text".equals(step)) {
+            setText = r;
+        } else if ("tooltip".equals(step)) {
+            setTooltip = r;
+        }
+        if (error != null) {
+            error(step + ": " + error);
+        }
+    }
+
+    /** Remembers the last problem, shortened to 120 characters. */
+    public void error(String message) {
+        String m = message == null ? "?" : message.replace('\n', ' ').replace('\r', ' ');
+        lastError = m.length() > 120 ? m.substring(0, 120) : m;
+    }
+
+    /** Class name of the UIElement given to the updater (class name only). */
+    public void elementClass(String name) {
+        elementClass = name;
     }
 
     public long itemRefreshes() {
@@ -96,6 +134,11 @@ public final class Metrics {
         sb.append('\n');
         sb.append("toolbar command item: last icon label '").append(lastIconLabel).append("', refreshes requested: ")
                 .append(itemRefreshes.get()).append(", updateElement calls: ").append(itemUpdates.get()).append('\n');
+        sb.append("badge image: ").append(imageInfo).append('\n');
+        sb.append("updater: setIcon ").append(setIcon).append(", setText ").append(setText).append(", setTooltip ")
+                .append(setTooltip).append(", last error: ").append(lastError.isEmpty() ? "none" : lastError)
+                .append('\n');
+        sb.append("UIElement class: ").append(elementClass).append('\n');
         sb.append("mapping rules: ").append(ruleCount).append('\n');
         sb.append("regex evaluations aborted: ").append(MappingRuleSet.regexAborts()).append('\n');
         if (state != null) {

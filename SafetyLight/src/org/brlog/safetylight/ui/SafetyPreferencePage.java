@@ -121,7 +121,7 @@ public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPr
         titlePrefix = new Button(root, SWT.CHECK);
         titlePrefix.setText("Prefix the window title with [ENV] (off by default; unverified in Designer)"); //$NON-NLS-1$
         showText = new Button(root, SWT.CHECK);
-        showText.setText("Show text next to the light"); //$NON-NLS-1$
+        showText.setText("Show text next to the light in the SafetyLight view (the toolbar item always shows its text)"); //$NON-NLS-1$
 
         load(s);
         return root;

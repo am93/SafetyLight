@@ -65,7 +65,7 @@ State (safety principle: never display something as less critical than what coul
 - nothing ever seen -> `no server`;
 - manual override -> the more critical of (override, detected environment of the active server); label `DEV (manual)` or,
   when the detected one is more critical, `DEV (manual) - active server is PROD` in the detected environment's style.
-  Stale or manual states always show their text, whatever "show text" says.
+  Stale or manual states always show their text in the SafetyView label, whatever "show text" says. The toolbar item always shows its short text (`BadgeText.label`, never blank: `DEV`, `PROD?`, `M:DEV`, `UNKNOWN`) and is never affected by "show text"; that setting only controls the label in the SafetyView (0.1.4: re-verified, it never touched the toolbar item or the window title).
 UNKNOWN is a purple warning style with white text.
 
 ## Toolbar: history and root cause
@@ -109,6 +109,23 @@ that the handler is instantiated lazily early enough (the first `updateElement` 
 detection and the title prefix start with it; if the updater never runs, only opening the view starts them); the look of the
 badge at the user's zoom and that `getImageData(zoom)` works for non-native zooms. The diagnostics report last icon label,
 refreshes requested and `updateElement` calls.
+
+**0.1.3 field result and 0.1.4 change (UNVERIFIED).** In Designer 11.1 (Eclipse 4.25, zoom 100, 96 DPI) the item was blank
+although the diagnostics showed `updateElement` calls 2 and last icon label `DEV`: the updater runs and our code believes the icon
+was set, yet nothing is visible. Cause UNKNOWN. Hypotheses: (a) the image was empty/transparent (the alpha mask path;
+`transparentPixel`/alpha misuse), (b) the e4 bridge does not render an `ImageDescriptor` created via
+`createFromImageDataProvider`, (c) no text, so a failed icon is invisible, (d) the item is hidden/zero-width in that toolbar
+(the static `light.png` was not confirmed visible either). The code review finds nothing certain: the alpha code is plausible, so
+(a) is possible but not proven; (b) and (d) are not decidable without running Designer.
+Changes: `BadgeImages` now draws an opaque image only (fill, 1 px border at 60% brightness, text with `drawString(..., true)`
+over the fill, shrink loop 9..4 pt using real `textExtent` against the image size minus border) directly at device pixel
+size (`BadgeText.zoomFromDpi(display DPI)`, 100 fallback), explicitly clears alpha/transparentPixel/mask, and returns
+`ImageDescriptor.createFromImageData`; the LRU cache (32) is kept and all SWT resources are disposed. `IndicatorHandler` also calls
+`setText(label)` and each of `setIcon`/`setText`/`setTooltip` is wrapped separately, recording success or the short error in
+`Metrics`. `plugin.xml` sets `mode="FORCE_TEXT"` on the command (the constant `MODE_FORCE_TEXT` and the string exist in
+`org.eclipse.ui.workbench` 3.126; the exsd schema itself was not inspected). Diagnostics gained the image line, the updater
+outcome line and the `UIElement` class name. `SafetyView` shows the same image in an SWT `Label`. A device zoom other than 100 gets a
+larger pixel image used as a 100 % image (no per-zoom provider), which may look too large at 125%+; accepted for this diagnosis step.
 
 **Fallback:** `SafetyView` (Window > Show View > SafetyLight) keeps the native `Label` panel (`IndicatorPanel`, text such as
 `● DEV`, `● ⚠ PROD (last)`); also not yet confirmed in Designer. Its diagnostics (`LayoutDiagnostics`: control chain, font

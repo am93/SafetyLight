@@ -2,7 +2,7 @@
 <feature
       id="org.brlog.safetylight.feature"
       label="SafetyLight"
-      version="0.1.3.qualifier"
+      version="0.1.4.qualifier"
       provider-name="brlog">
 
    <description>

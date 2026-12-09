@@ -31,7 +31,10 @@ final class BadgeText {
     private BadgeText() {
     }
 
-    /** Text of the badge for a state, never null, never longer than {@link #MAX_CHARS}. */
+    /**
+     * Text of the badge and of the toolbar item for a state: never null, never blank, never longer than
+     * {@link #MAX_CHARS}. It does not depend on the "show text" setting (that one only affects the SafetyView label).
+     */
     static String label(SafetyState s) {
         String text;
         if (s.manual()) {
@@ -43,6 +46,9 @@ final class BadgeText {
             text = "UNKNOWN"; //$NON-NLS-1$
         } else {
             text = s.environment().name();
+        }
+        if (text.isBlank()) {
+            text = "UNKNOWN"; //$NON-NLS-1$
         }
         return text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
     }
@@ -77,6 +83,15 @@ final class BadgeText {
     static int scale(int logical, int zoom) {
         int z = zoom <= 0 ? 100 : zoom;
         return Math.max(1, Math.round(logical * z / 100f));
+    }
+
+    /** Device zoom in percent from a horizontal DPI (96 = 100 %), rounded to 5 %, clamped to 100..400, 100 if unknown. */
+    static int zoomFromDpi(int dpi) {
+        if (dpi <= 0) {
+            return 100;
+        }
+        int z = Math.round(dpi * 100f / 96f / 5f) * 5;
+        return Math.max(100, Math.min(400, z));
     }
 
     /** Darker shade of a 0xRRGGBB colour used for the thin outline. */

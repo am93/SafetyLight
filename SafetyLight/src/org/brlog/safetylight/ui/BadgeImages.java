@@ -3,6 +3,7 @@ package org.brlog.safetylight.ui;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.brlog.safetylight.Activator;
@@ -21,17 +22,18 @@ import org.eclipse.swt.graphics.Resource;
 import org.eclipse.swt.widgets.Display;
 
 /**
- * Pure-SWT renderer of the toolbar badge: a rounded rectangle in the environment colour, a thin darker outline and the
- * short text of {@link BadgeText} in the contrast-safe foreground colour. Drawn at logical size (height 16, width from
- * the text) with an SWT {@link GC}, then read back for the requested zoom with {@link Image#getImageData(int)}, so the
- * pixel size is logical * zoom / 100 for every zoom (a mismatching result is scaled to exactly that size). The corners
- * are transparent through an alpha channel taken from a second, anti-aliased mask drawing. All images, fonts, colours
- * and GCs are disposed before returning; only {@link ImageData} leaves this class. UNVERIFIED in Designer.
+ * Pure-SWT renderer of the toolbar badge, deliberately plain: an OPAQUE solid rectangle in the environment colour with a
+ * 1 px darker border and the short text of {@link BadgeText} in the contrast-safe foreground colour. No alpha channel,
+ * no transparent pixel, no anti-aliased mask: the result cannot become transparent. It is drawn with an SWT {@link GC}
+ * directly at device pixel size (logical size scaled by the device zoom, derived from the display DPI with a safe 100 %
+ * fallback), read back with {@link Image#getImageData()} and handed out as an {@link ImageDescriptor} created from that
+ * {@link ImageData}. All images, fonts, colours and GCs are disposed before returning; only {@link ImageData} leaves
+ * this class. UNVERIFIED in Designer.
  */
 final class BadgeImages {
     private static final int MAX_CACHED = 32;
-    private static final int ARC = 6;
-    private static final int[] FONT_POINTS = { 7, 6, 5 };
+    private static final int MAX_POINTS = 9;
+    private static final int MIN_POINTS = 4;
 
     private static final Map<String, ImageDescriptor> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
         private static final long serialVersionUID = 1L;
@@ -50,7 +52,9 @@ final class BadgeImages {
         String key = BadgeText.key(label, background, foreground);
         ImageDescriptor d = CACHE.get(key);
         if (d == null) {
-            d = ImageDescriptor.createFromImageDataProvider(zoom -> render(label, background, foreground, zoom));
+            ImageData data = render(label, background, foreground, deviceZoom());
+            Activator.metrics().imageInfo(describe(data, background));
+            d = ImageDescriptor.createFromImageData(data);
             CACHE.put(key, d);
         }
         return d;
@@ -60,65 +64,53 @@ final class BadgeImages {
         return CACHE.size();
     }
 
-    /** Renders the badge for a zoom in percent; never returns null. */
-    static ImageData render(String label, int background, int foreground, int zoom) {
-        int lw = BadgeText.widthLogical(label.length());
-        int lh = BadgeText.HEIGHT;
-        int pw = BadgeText.scale(lw, zoom);
-        int ph = BadgeText.scale(lh, zoom);
+    /** Device zoom in percent from the display DPI; 100 when unknown. */
+    static int deviceZoom() {
         try {
             Display d = Display.getDefault();
             if (d != null && !d.isDisposed()) {
-                return draw(d, label, background, foreground, lw, lh, pw, ph, zoom);
+                return BadgeText.zoomFromDpi(d.getDPI().x);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // fall through to the safe default
+        }
+        return 100;
+    }
+
+    /** Renders the opaque badge for a zoom in percent; never returns null. */
+    static ImageData render(String label, int background, int foreground, int zoom) {
+        int pw = BadgeText.scale(BadgeText.widthLogical(label.length()), zoom);
+        int ph = BadgeText.scale(BadgeText.HEIGHT, zoom);
+        try {
+            Display d = Display.getDefault();
+            if (d != null && !d.isDisposed()) {
+                return opaque(draw(d, label, background, foreground, pw, ph), pw, ph);
             }
         } catch (RuntimeException | LinkageError e) {
             Activator.log("Cannot render badge", e); //$NON-NLS-1$
+            Activator.metrics().error("render: " + e.getClass().getSimpleName()); //$NON-NLS-1$
         }
         return flat(background, pw, ph);
     }
 
-    private static ImageData draw(Display d, String label, int bg, int fg, int lw, int lh, int pw, int ph, int zoom) {
+    private static ImageData draw(Display d, String label, int bg, int fg, int pw, int ph) {
         List<Resource> res = new ArrayList<>();
         try {
             Color cBg = color(d, res, bg);
             Color cFg = color(d, res, fg);
             Color cLine = color(d, res, BadgeText.outline(bg));
-            Image img = new Image(d, lw, lh);
+            Image img = new Image(d, pw, ph);
             res.add(img);
             GC gc = new GC(img);
             res.add(gc);
-            gc.setAntialias(SWT.ON);
-            gc.setTextAntialias(SWT.ON);
             gc.setBackground(cBg);
-            gc.fillRectangle(0, 0, lw, lh);
+            gc.fillRectangle(0, 0, pw, ph);
             gc.setForeground(cLine);
             gc.setLineWidth(1);
-            gc.drawRoundRectangle(0, 0, lw - 1, lh - 1, ARC, ARC);
-            drawText(d, gc, res, label, cFg, lw, lh);
+            gc.drawRectangle(0, 0, pw - 1, ph - 1);
+            drawText(d, gc, res, label, cFg, pw, ph);
             gc.dispose();
-
-            Image maskImg = new Image(d, lw, lh);
-            res.add(maskImg);
-            GC mg = new GC(maskImg);
-            res.add(mg);
-            mg.setAntialias(SWT.ON);
-            mg.setBackground(d.getSystemColor(SWT.COLOR_BLACK));
-            mg.fillRectangle(0, 0, lw, lh);
-            mg.setBackground(d.getSystemColor(SWT.COLOR_WHITE));
-            mg.fillRoundRectangle(0, 0, lw, lh, ARC, ARC);
-            mg.dispose();
-
-            ImageData data = exact(img.getImageData(zoom), pw, ph);
-            ImageData mask = exact(maskImg.getImageData(zoom), pw, ph);
-            byte[] alpha = new byte[pw * ph];
-            for (int y = 0; y < ph; y++) {
-                for (int x = 0; x < pw; x++) {
-                    alpha[y * pw + x] = (byte) mask.palette.getRGB(mask.getPixel(x, y)).red;
-                }
-            }
-            data.alphaData = alpha;
-            data.alpha = -1;
-            return data;
+            return img.getImageData();
         } finally {
             for (Resource r : res) {
                 if (!r.isDisposed()) {
@@ -128,22 +120,25 @@ final class BadgeImages {
         }
     }
 
-    /** Draws the centred text with the largest of a few bold point sizes that fits the badge width. */
-    private static void drawText(Display d, GC gc, List<Resource> res, String label, Color fg, int lw, int lh) {
+    /**
+     * Draws the centred text, transparent over the already filled background, with the largest bold point size whose
+     * real text extent fits inside the border (shrink loop; the smallest size is used if none fits).
+     */
+    private static void drawText(Display d, GC gc, List<Resource> res, String label, Color fg, int pw, int ph) {
         FontData[] base = d.getSystemFont().getFontData();
         String name = base.length > 0 ? base[0].getName() : "Segoe UI"; //$NON-NLS-1$
-        Point ext = null;
-        for (int pt : FONT_POINTS) {
+        Point ext = new Point(0, 0);
+        for (int pt = MAX_POINTS; pt >= MIN_POINTS; pt--) {
             Font f = new Font(d, new FontData(name, pt, SWT.BOLD));
             res.add(f);
             gc.setFont(f);
             ext = gc.textExtent(label, SWT.DRAW_TRANSPARENT);
-            if (ext.x <= lw - 6) {
+            if (ext.x <= pw - 4 && ext.y <= ph - 2) {
                 break;
             }
         }
         gc.setForeground(fg);
-        gc.drawString(label, Math.max(0, (lw - ext.x) / 2), Math.max(0, (lh - ext.y) / 2), true);
+        gc.drawString(label, Math.max(1, (pw - ext.x) / 2), Math.max(1, (ph - ext.y) / 2), true);
     }
 
     private static Color color(Display d, List<Resource> res, int rgb) {
@@ -152,8 +147,46 @@ final class BadgeImages {
         return c;
     }
 
-    private static ImageData exact(ImageData data, int w, int h) {
-        return data.width == w && data.height == h ? data : data.scaledTo(w, h);
+    /** Exact size, never any transparency information. */
+    private static ImageData opaque(ImageData data, int w, int h) {
+        ImageData r = data.width == w && data.height == h ? data : data.scaledTo(w, h);
+        r.alphaData = null;
+        r.alpha = -1;
+        r.transparentPixel = -1;
+        r.maskData = null;
+        return r;
+    }
+
+    /**
+     * Short diagnostics line for a badge image: size, depth, transparency information, centre and corner pixel colour
+     * and the number of pixels equal to the background colour. No text content.
+     */
+    static String describe(ImageData data, int background) {
+        if (data == null) {
+            return "none"; //$NON-NLS-1$
+        }
+        try {
+            int bg = background & 0xFFFFFF;
+            int same = 0;
+            for (int y = 0; y < data.height; y++) {
+                for (int x = 0; x < data.width; x++) {
+                    if (rgb(data, x, y) == bg) {
+                        same++;
+                    }
+                }
+            }
+            return String.format(Locale.ROOT,
+                    "%dx%d, depth %d, alphaData=%b, alpha=%d, transparentPixel=%d, centre=%06x, corner=%06x, background-coloured pixels=%d of %d", //$NON-NLS-1$
+                    data.width, data.height, data.depth, data.alphaData != null, data.alpha, data.transparentPixel,
+                    rgb(data, data.width / 2, data.height / 2), rgb(data, 0, 0), same, data.width * data.height);
+        } catch (RuntimeException e) {
+            return "unreadable: " + e.getClass().getSimpleName(); //$NON-NLS-1$
+        }
+    }
+
+    private static int rgb(ImageData data, int x, int y) {
+        RGB c = data.palette.getRGB(data.getPixel(x, y));
+        return (c.red << 16) | (c.green << 8) | c.blue;
     }
 
     /** Last-resort opaque badge without text. */

@@ -24,7 +24,7 @@ final class IndicatorText {
     private IndicatorText() {
     }
 
-    /** Stale and manual states always show their text: they must never be unmarked, whatever "show text" says. */
+    /** Stale and manual states always show their text: they must never be unmarked, whatever "show text" says. The toolbar item is not affected by it at all (see {@link BadgeText}). */
     static boolean mustShowText(SafetyState s) {
         return s.stale() || s.manual();
     }

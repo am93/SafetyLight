@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.3-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.4-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -17,7 +17,7 @@ shows the resulting environment. A server that no rule matches is shown as **UNK
 - Active editor with a server: that server's environment.
 - Active editor without a server (text editor, Welcome, ...): the last known state, always marked (text and a warning sign; the hatch was dropped with the native label), and never
   shown as a less critical environment than it could be. A last UAT/PROD keeps its colour with the text `PROD (last)`
-  (shown even if "show text" is off). A last DEV/SIT/UNKNOWN is shown in the UNKNOWN warning style as `last: DEV`.
+  (shown in the view even if "show text" is off). A last DEV/SIT/UNKNOWN is shown in the UNKNOWN warning style as `last: DEV`.
 - Editor that looks like a server asset (tooltip contains `@`) but cannot be parsed: UNKNOWN (`UNKNOWN (unreadable)`).
 - No server seen yet: `no server` (UNKNOWN).
 - Manual override (menu): `PROD (manual)` etc. It never hides a more critical detected environment: with `Manual: DEV`
@@ -43,7 +43,7 @@ Preferences > SafetyLight:
   `REGEX prod-is-\d+\.example\.test:\d+ -> PROD`.
 - **Default is no rules**: everything is UNKNOWN until you configure it (a hint is shown).
 - **Colours** per environment (background and light; the text colour is chosen automatically for contrast).
-- **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light.
+- **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light in the SafetyLight view. The toolbar item always shows its short text (`DEV`, `PROD?`, `M:DEV`, `UNKNOWN`) next to the badge, whatever this setting says.
 
 The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics, Preferences.
 
@@ -65,6 +65,21 @@ toolbar asks for (100/125/150/200 %). Before the first update the item shows the
 The diagnostics of attempt 3 gave the certain cause: the e4 renderer puts a control contribution into its own `ToolBar` that is
 only 7 px high (`Label` 79x3, `Composite` 91x7, `ToolBar` 91x7 with one tool item, inside a 28 px trim row). Nothing a custom
 control does can change that, so the main toolbar no longer hosts a control at all. Details: [docs/DESIGN.md](docs/DESIGN.md).
+
+**0.1.3 result (user-reported):** the updater IS called (diagnostics: refreshes requested 1, `updateElement` calls 2, last icon
+label `DEV`) and our code believed it had set the badge, but the toolbar item was **blank**. The cause is **not known**.
+Hypotheses: (a) the generated image was empty or transparent (alpha-mask path), (b) the e4 bridge does not render an
+`ImageDescriptor` built with `createFromImageDataProvider`, (c) the item has no text, so a failing icon leaves nothing, (d) the
+item is not visible in that toolbar at all (even the static `light.png` was not reported as seen). Code review alone cannot
+decide between them.
+
+**Next attempt (UNVERIFIED):** the badge is now a plain, fully opaque SWT image (solid rectangle, 1 px darker border, centred
+text, no alpha channel, no transparent pixel) passed through `ImageDescriptor.createFromImageData`, and the item also gets the text
+(`DEV`, `PROD?`, ...) via `setText` with `mode="FORCE_TEXT"` in `plugin.xml`, so the state should be visible even if the icon is
+not (the item may be wider because it can show icon and text). The view also shows the same badge image above the server line.
+**Copy SafetyLight diagnostics** now also reports the last badge image (size, depth, alpha/transparentPixel presence, centre and
+corner pixel colour, count of background-coloured pixels), whether `setIcon`/`setText`/`setTooltip` succeeded, the last error
+(short) and the class name of the toolbar `UIElement`. If the item is still blank, send that text.
 
 **Unverified:** whether Designer calls the updater and refreshes the item when the state changes (`IElementUpdater` on the main
 toolbar), and how the badge looks at your zoom. **If the item shows only the default light icon, or does not change when you

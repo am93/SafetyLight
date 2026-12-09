@@ -3,6 +3,7 @@ package org.brlog.safetylight.ui;
 import java.util.Map;
 
 import org.brlog.safetylight.Activator;
+import org.brlog.safetylight.metrics.Metrics;
 import org.brlog.safetylight.model.ManualOverride;
 import org.brlog.safetylight.model.SafetyState;
 import org.brlog.safetylight.settings.ColorProfile;
@@ -29,7 +30,8 @@ import org.eclipse.ui.services.IServiceLocator;
  * Handler of the native toolbar command item. Always enabled (default {@link AbstractHandler#isEnabled()}), registered
  * through {@code org.eclipse.ui.handlers}. Execute opens the settings menu at the mouse position; the
  * {@link IElementUpdater} part sets the badge icon and tooltip of the item of the given window. The toolbar sizes the
- * item itself (16 px icon), no custom control is involved. UNVERIFIED in Designer.
+ * item itself (16 px icon), no custom control is involved. The item text ({@link BadgeText#label}) is always shown
+ * ({@code mode="FORCE_TEXT"}) and is independent of the "show text" preference. UNVERIFIED in Designer.
  */
 public class IndicatorHandler extends AbstractHandler implements IElementUpdater {
     @Override
@@ -98,12 +100,31 @@ public class IndicatorHandler extends AbstractHandler implements IElementUpdater
             Settings st = SettingsStore.get();
             ColorProfile.Colors c = st.colors().get(s.environment());
             String label = BadgeText.label(s);
-            element.setIcon(BadgeImages.descriptor(label, c.background(), IndicatorText.textColor(c)));
-            element.setTooltip(Actions.describe(s));
+            Metrics m = Activator.metrics();
+            m.elementClass(element.getClass().getName());
+            try {
+                element.setIcon(BadgeImages.descriptor(label, c.background(), IndicatorText.textColor(c)));
+                m.itemStep("icon", null); //$NON-NLS-1$
+            } catch (RuntimeException | LinkageError e) {
+                m.itemStep("icon", String.valueOf(e)); //$NON-NLS-1$
+            }
+            try {
+                element.setText(label); // ALWAYS set: never blank, independent of the "show text" setting
+                m.itemStep("text", null); //$NON-NLS-1$
+            } catch (RuntimeException | LinkageError e) {
+                m.itemStep("text", String.valueOf(e)); //$NON-NLS-1$
+            }
+            try {
+                element.setTooltip(Actions.describe(s));
+                m.itemStep("tooltip", null); //$NON-NLS-1$
+            } catch (RuntimeException | LinkageError e) {
+                m.itemStep("tooltip", String.valueOf(e)); //$NON-NLS-1$
+            }
             tracker.shownSignature(IndicatorCommand.signature(s, st));
             Activator.metrics().itemUpdated(label);
         } catch (RuntimeException | LinkageError e) {
             Activator.log("Cannot update indicator item", e); //$NON-NLS-1$
+            Activator.metrics().error("updateElement: " + e); //$NON-NLS-1$
         }
     }
 

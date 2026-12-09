@@ -63,6 +63,22 @@ class BadgeTextTest {
     }
 
     @Test
+    void labelNeverBlankForAnyEnvironmentAndState() {
+        String[] labels = { "", " ", "x", "last: DEV", "DEV (manual) - active server is PROD", "garbage" };
+        for (Environment e : Environment.values()) {
+            for (boolean stale : new boolean[] { false, true }) {
+                for (boolean manual : new boolean[] { false, true }) {
+                    for (String l : labels) {
+                        String t = BadgeText.label(st(e, stale, manual, l));
+                        assertTrue(!t.isBlank() && t.length() <= BadgeText.MAX_CHARS, e + "/" + stale + "/" + manual + "/" + l);
+                    }
+                }
+            }
+        }
+        assertTrue(!BadgeText.label(SafetyState.NO_SERVER).isBlank());
+    }
+
+    @Test
     void widthFromCharCount() {
         assertEquals(36, BadgeText.widthLogical(0));
         assertEquals(36, BadgeText.widthLogical(3));
@@ -92,5 +108,32 @@ class BadgeTextTest {
         assertNotEquals(BadgeText.key("DEV", 0x2E7D32, 0xFFFFFF), BadgeText.key("DEV", 0x2E7D32, 0x000000));
         assertNotEquals(BadgeText.key("DEV", 1, 2), BadgeText.key("SIT", 1, 2));
         assertEquals(BadgeText.key("DEV", 1, 2), BadgeText.key("DEV", 1, 2));
+    }
+
+    @Test
+    void zoomFromDpi() {
+        assertEquals(100, BadgeText.zoomFromDpi(96));
+        assertEquals(125, BadgeText.zoomFromDpi(120));
+        assertEquals(150, BadgeText.zoomFromDpi(144));
+        assertEquals(200, BadgeText.zoomFromDpi(192));
+        assertEquals(100, BadgeText.zoomFromDpi(0));
+        assertEquals(100, BadgeText.zoomFromDpi(72));
+        assertEquals(400, BadgeText.zoomFromDpi(5000));
+    }
+
+    @Test
+    void describeOpaqueImage() {
+        org.eclipse.swt.graphics.ImageData d = new org.eclipse.swt.graphics.ImageData(10, 6, 24,
+                new org.eclipse.swt.graphics.PaletteData(0xFF0000, 0x00FF00, 0x0000FF));
+        for (int y = 0; y < 6; y++) {
+            for (int x = 0; x < 10; x++) {
+                d.setPixel(x, y, 0x2E7D32);
+            }
+        }
+        d.setPixel(5, 3, 0xFFFFFF);
+        String s = BadgeImages.describe(d, 0x2E7D32);
+        assertTrue(s.startsWith("10x6, depth 24, alphaData=false, alpha=-1, transparentPixel=-1, centre=ffffff, corner=2e7d32"), s);
+        assertTrue(s.endsWith("background-coloured pixels=59 of 60"), s);
+        assertEquals("none", BadgeImages.describe(null, 0));
     }
 }

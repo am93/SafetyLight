@@ -11,6 +11,7 @@
                   icon="icons/light.png"
                   id="org.brlog.safetylight.indicator.item"
                   label="SafetyLight"
+                  mode="FORCE_TEXT"
                   style="push"
                   tooltip="SafetyLight: environment of the active Integration Server (click for options)">
             </command>

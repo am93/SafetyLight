@@ -12,7 +12,7 @@ If JDK 17 is not the default, set `JAVA_HOME` for the command, for example (macO
 `JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home mvn -B clean verify`.
 
 Results: the p2 repository `SafetyLightRepository/target/repository` (category "SafetyLight") and its zip
-`SafetyLightRepository/target/org.brlog.safetylight.repository-0.1.3-SNAPSHOT.zip`. CI republishes the repository as
+`SafetyLightRepository/target/org.brlog.safetylight.repository-0.1.4-SNAPSHOT.zip`. CI republishes the repository as
 `SafetyLight_<version>.zip`.
 Install: Help > Install New Software > Add > Local... > `SafetyLightRepository/target/repository`, untick "Group items by
 category", tick SafetyLight, restart. See README.md.
