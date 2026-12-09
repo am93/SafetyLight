@@ -12,6 +12,9 @@ public final class Metrics {
     private final AtomicLong cacheHits = new AtomicLong();
     private final AtomicLong repaints = new AtomicLong();
     private final AtomicLong nanos = new AtomicLong();
+    private final AtomicLong itemRefreshes = new AtomicLong();
+    private final AtomicLong itemUpdates = new AtomicLong();
+    private volatile String lastIconLabel = "(none yet)";
 
     public void event() {
         events.incrementAndGet();
@@ -27,6 +30,29 @@ public final class Metrics {
 
     public void repaint() {
         repaints.incrementAndGet();
+    }
+
+    /** The command item refresh was requested (refreshElements called). */
+    public void itemRefresh() {
+        itemRefreshes.incrementAndGet();
+    }
+
+    /** The updater ran and set the icon for {@code label}. */
+    public void itemUpdated(String label) {
+        itemUpdates.incrementAndGet();
+        lastIconLabel = label;
+    }
+
+    public long itemRefreshes() {
+        return itemRefreshes.get();
+    }
+
+    public long itemUpdates() {
+        return itemUpdates.get();
+    }
+
+    public String lastIconLabel() {
+        return lastIconLabel;
     }
 
     public void addNanos(long n) {
@@ -68,6 +94,8 @@ public final class Metrics {
             sb.append(" (avg ").append(n / ev / 1000).append(" us/event)");
         }
         sb.append('\n');
+        sb.append("toolbar command item: last icon label '").append(lastIconLabel).append("', refreshes requested: ")
+                .append(itemRefreshes.get()).append(", updateElement calls: ").append(itemUpdates.get()).append('\n');
         sb.append("mapping rules: ").append(ruleCount).append('\n');
         sb.append("regex evaluations aborted: ").append(MappingRuleSet.regexAborts()).append('\n');
         if (state != null) {

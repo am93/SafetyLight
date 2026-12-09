@@ -19,6 +19,11 @@ public final class WindowRegistry {
 
     /** Must be called on the UI thread. */
     public static synchronized SafetyService serviceFor(IWorkbenchWindow window) {
+        return trackerFor(window).service();
+    }
+
+    /** Must be called on the UI thread. */
+    static synchronized WindowTracker trackerFor(IWorkbenchWindow window) {
         WindowTracker t = TRACKERS.get(window);
         if (t == null) {
             if (windowListener == null) {
@@ -47,7 +52,7 @@ public final class WindowRegistry {
             TRACKERS.put(window, t);
             t.start();
         }
-        return t.service();
+        return t;
     }
 
     static synchronized void remove(IWorkbenchWindow w) {

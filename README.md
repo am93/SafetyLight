@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.2-SNAPSHOT (toolbar widget reworked, not yet retested). Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.3-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -45,28 +45,36 @@ Preferences > SafetyLight:
 - **Colours** per environment (background and light; the text colour is chosen automatically for contrast).
 - **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light.
 
-The indicator menu (click or right-click): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics,
-Preferences.
+The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics, Preferences.
 
-## If the toolbar light is missing
+## The toolbar item (0.1.2, UNVERIFIED in Designer)
 
-The light is contributed to the main toolbar (`toolbar:org.eclipse.ui.main.toolbar`). Whether Designer's main toolbar hosts
-such contributions is unverified. If it does not appear, open **Window > Show View > Other > SafetyLight > SafetyLight**: the
-view shows the same light and text plus server and package, from the same state model.
+The indicator is a **native toolbar command item**, contributed like the Save or Debug buttons
+(`toolbar:org.eclipse.ui.main.toolbar`, command `org.brlog.safetylight.indicator`, always-enabled handler). The toolbar sizes
+it itself. Its icon is a generated badge, 16 px high at 100 %: a rounded rectangle in the environment colour with a thin darker
+outline and the text `DEV`, `SIT`, `UAT`, `PROD` or `UNKNOWN`; stale states `PROD?`, `UAT?`, `DEV?` (last known server, the
+active editor shows none); manual `M:DEV`; manual but a more critical server is active `PROD!`. The tooltip carries server,
+package, environment and source. Clicking opens the menu at the mouse position. The badge is rendered with SWT for the zoom the
+toolbar asks for (100/125/150/200 %). Before the first update the item shows the static `light.png`.
 
-### Toolbar sizing history (honest status)
+**Three attempts with a custom control in the main toolbar failed in Designer 11.1 (Windows 11, high DPI):**
+1. 0.1.0, painted `Canvas` control: a very wide bar only a few pixels high.
+2. 0.1.1, DPI-aware computed size: clipped, about half as tall as the neighbouring buttons, text clipped, tiny light.
+3. 0.1.2, native `Composite` + `Label`: only a narrow solid-colour line (about a third of a button's height), no text visible.
 
-Two custom-painted attempts failed in Designer: 0.1.0 showed a very wide, few-pixel-high bar; 0.1.1 (DPI-aware sizing and
-toolbar re-layout) was clipped and about half as tall as the neighbouring toolbar buttons, with clipped text and a tiny light.
-This version stops computing sizes: the indicator is a plain composite with ONE native label (text such as `● DEV`,
-`● ⚠ PROD (last)`, `● DEV (manual) - active server is PROD`, ellipsized at 40 characters), with the environment colours,
-a bold font and a small layout margin. SWT/Windows measure it with the real font and DPI. **All sizing is UNVERIFIED until you
-report.** For ASCII-only symbols (`*`, `!`) add `-Dsafetylight.ascii=true` to `eclipse.ini` after `-vmargs`.
+The diagnostics of attempt 3 gave the certain cause: the e4 renderer puts a control contribution into its own `ToolBar` that is
+only 7 px high (`Label` 79x3, `Composite` 91x7, `ToolBar` 91x7 with one tool item, inside a 28 px trim row). Nothing a custom
+control does can change that, so the main toolbar no longer hosts a control at all. Details: [docs/DESIGN.md](docs/DESIGN.md).
 
-**If the size is still wrong:** click the indicator, choose **Copy SafetyLight diagnostics** and paste the text back together
-with a screenshot and the Windows display scaling. The diagnostics now also contain the control chain from the label up to the
-shell (class simple names, bounds, sizes), the label font height, display DPI, monitor zoom, the label's preferred size and
-the bounds of the tool items next to it in the toolbar. They contain no host names, packages or other plug-ins' texts.
+**Unverified:** whether Designer calls the updater and refreshes the item when the state changes (`IElementUpdater` on the main
+toolbar), and how the badge looks at your zoom. **If the item shows only the default light icon, or does not change when you
+switch editors:** click it (or use the view), choose **Copy SafetyLight diagnostics** and report the text. It now contains the
+toolbar item state: last icon label, number of refreshes requested and number of `updateElement` calls (0 means Designer never
+called the updater).
+
+**Fallback:** **Window > Show View > Other > SafetyLight > SafetyLight**: a native label with the light and text plus server and
+package, from the same state model (also not yet confirmed in Designer; its diagnostics include the control chain and sizes).
+For ASCII-only symbols in that view (`*`, `!`) add `-Dsafetylight.ascii=true` to `eclipse.ini` after `-vmargs`.
 
 ## What is verified and what is not
 
@@ -77,10 +85,11 @@ the bounds of the tool items next to it in the toolbar. They contain no host nam
 | Build with JDK 17, Maven 3.9.11, Tycho 4.0.13; class files <= major 61 | VERIFIED by the build |
 | Tooltips of other editor types (mapping, schema, document type, adapter, ...) | UNVERIFIED; unknown formats give "no server" |
 | Window-title parsing (`Workspace - host:port@package/...`, user-reported) | UNVERIFIED, only a fallback when no editor is active |
-| Toolbar control is detected and shown in Designer 11.1; `[DEV]` title prefix works (user photo) | USER-OBSERVED |
-| 0.1.0 custom-painted toolbar sizing (very wide, few pixels tall) and 0.1.1 DPI-aware sizing (clipped, half height) | USER-OBSERVED as wrong; replaced |
-| Native-label indicator (size, vertical centring, colours, `⚠`/`●` glyphs in Designer's font, dark theme, re-layout after text change) | UNVERIFIED (compile-checked; text/colour rules unit-tested) |
-| Fallback view, preference page, menu, clipboard action | UNVERIFIED (compile-checked only) |
+| Detection works in Designer 11.1 (a control showed the state); `[DEV]` title prefix works (user photo) | USER-OBSERVED |
+| Custom control in the main toolbar: 0.1.0 canvas (very wide, few px), 0.1.1 computed size (clipped, half height), 0.1.2 native label (7 px high toolbar, line only) | USER-OBSERVED as wrong; control path removed |
+| Native command tool item with generated badge icon, `IElementUpdater` refresh on the main toolbar, badge rendering at the user's zoom | UNVERIFIED (compile-checked; badge text/width rules unit-tested) |
+| Performance in Designer (0.1.2 run): 11 events, 3 parses, 7 cache hits, 7429 us total, avg 675 us/event | USER-OBSERVED, one data point |
+| Fallback view (native Label panel), preference page, popup menu, clipboard action | UNVERIFIED (compile-checked only) |
 | Re-applying the title prefix after the workbench resets the title | UNVERIFIED |
 | Part activation / property events fire as expected for Designer's editors | UNVERIFIED |
 

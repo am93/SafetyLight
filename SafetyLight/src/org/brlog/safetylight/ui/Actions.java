@@ -17,9 +17,9 @@ final class Actions {
     private Actions() {
     }
 
-    /** @param probe the indicator's label whose layout is described too (may be null) */
+    /** @param probe the view indicator's label whose layout is described too (null from the toolbar item) */
     static void copyDiagnostics(Display display, SafetyService service, Control probe) {
-        String text = service.diagnostics() + LayoutDiagnostics.describe(probe);
+        String text = service.diagnostics() + (probe == null ? "" : LayoutDiagnostics.describe(probe));
         Clipboard cb = new Clipboard(display);
         try {
             cb.setContents(new Object[] { text }, new Transfer[] { TextTransfer.getInstance() });

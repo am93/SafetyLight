@@ -1,9 +1,12 @@
 package org.brlog.safetylight.ui;
 
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.metrics.Metrics;
+import org.brlog.safetylight.model.SafetyState;
 import org.brlog.safetylight.model.ServerRef;
 import org.brlog.safetylight.model.Source;
 import org.brlog.safetylight.parse.TooltipCache;
@@ -36,20 +39,41 @@ final class WindowTracker implements IPartListener2, IPropertyListener {
     private final Runnable settingsListener = this::onSettingsChanged;
     private IEditorPart watched;
     private IWorkbenchPartReference watchedRef;
-    private boolean disposed;
+    private final AtomicBoolean refreshPending = new AtomicBoolean();
+    private final Consumer<SafetyState> stateListener = s -> requestItemRefresh();
+    private volatile String shownSignature;
+    private volatile boolean disposed;
 
     WindowTracker(IWorkbenchWindow window) {
         this.window = window;
         this.titlePrefix = new TitlePrefix(window.getShell(), service);
     }
 
+    private void requestItemRefresh() {
+        IndicatorCommand.requestRefresh(this, window, refreshPending);
+    }
+
     SafetyService service() {
         return service;
+    }
+
+    boolean isDisposed() {
+        return disposed;
+    }
+
+    /** Signature of what the toolbar item last showed (null = never updated). */
+    String shownSignature() {
+        return shownSignature;
+    }
+
+    void shownSignature(String sig) {
+        shownSignature = sig;
     }
 
     void start() {
         // listener first, then read: a load finishing in between is picked up by the listener
         SettingsStore.addListener(settingsListener);
+        service.addListener(stateListener);
         onSettingsChanged();
         window.getPartService().addPartListener(this);
         IWorkbenchPage page = window.getActivePage();
@@ -64,6 +88,7 @@ final class WindowTracker implements IPartListener2, IPropertyListener {
         }
         disposed = true;
         SettingsStore.removeListener(settingsListener);
+        service.removeListener(stateListener);
         try {
             window.getPartService().removePartListener(this);
         } catch (RuntimeException e) {
@@ -77,6 +102,7 @@ final class WindowTracker implements IPartListener2, IPropertyListener {
         // may run on a job thread: SafetyService is thread safe, TitlePrefix marshals to the UI thread itself
         service.setRules(SettingsStore.ruleSet());
         titlePrefix.setEnabled(SettingsStore.get().titlePrefix());
+        requestItemRefresh(); // colours may have changed
     }
 
     private void watch(IEditorPart editor, IWorkbenchPartReference ref) {

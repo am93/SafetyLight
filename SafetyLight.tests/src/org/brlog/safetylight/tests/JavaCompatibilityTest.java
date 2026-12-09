@@ -32,7 +32,8 @@ class JavaCompatibilityTest {
             "org.brlog.safetylight.model.SafetyState", "org.brlog.safetylight.parse.TooltipParser",
             "org.brlog.safetylight.mapping.MappingRuleSet", "org.brlog.safetylight.settings.ColorProfile",
             "org.brlog.safetylight.state.StateResolver", "org.brlog.safetylight.state.SafetyService",
-            "org.brlog.safetylight.ui.IndicatorControl", "org.brlog.safetylight.ui.WindowTracker" })
+            "org.brlog.safetylight.ui.IndicatorHandler", "org.brlog.safetylight.ui.BadgeImages",
+            "org.brlog.safetylight.ui.WindowTracker" })
     void classesTargetJava17OrOlder(String className) throws Exception {
         int major = majorVersion(Class.forName(className));
         assertTrue(major <= MAX_MAJOR, className + " has class file major version " + major + " (> 61 = Java 17)");

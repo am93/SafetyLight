@@ -11,7 +11,7 @@ import org.eclipse.swt.widgets.ToolBar;
 import org.eclipse.swt.widgets.ToolItem;
 
 /**
- * Layout facts of the indicator for the next iteration if sizing is still wrong. Only SWT class simple names, bounds,
+ * Layout facts of the SafetyView indicator (the toolbar uses a native command item and has no control). Only SWT class simple names, bounds,
  * sizes, font height, DPI/zoom and the bounds of the sibling tool items: no host names, packages, texts or tooltips.
  */
 final class LayoutDiagnostics {
@@ -19,7 +19,7 @@ final class LayoutDiagnostics {
     }
 
     static String describe(Control label) {
-        StringBuilder sb = new StringBuilder("\ntoolbar/view control layout (UNVERIFIED sizing)\n"); //$NON-NLS-1$
+        StringBuilder sb = new StringBuilder("\nSafetyView control layout (UNVERIFIED sizing)\n"); //$NON-NLS-1$
         if (label == null || label.isDisposed()) {
             return sb.append("  control disposed or absent\n").toString(); //$NON-NLS-1$
         }
