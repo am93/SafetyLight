@@ -30,6 +30,6 @@ class TitlePrefixTest {
         assertNull(TitlePrefix.prefixFor(SafetyState.NO_SERVER));
         ServerRef s = new ServerRef("a.example.test", 1, "P", "");
         assertEquals("[PROD] ", TitlePrefix.prefixFor(new SafetyState(Environment.PROD, s, false, false, "PROD", Source.EDITOR)));
-        assertEquals("[TEST] ", TitlePrefix.prefixFor(new SafetyState(Environment.TEST, null, false, true, "TEST (manual)", Source.MANUAL)));
+        assertEquals("[SIT] ", TitlePrefix.prefixFor(new SafetyState(Environment.SIT, null, false, true, "SIT (manual)", Source.MANUAL)));
     }
 }

@@ -11,7 +11,7 @@ import org.brlog.safetylight.model.Source;
  * Pure function from (detection, last known state, manual override, rules) to the state to show.
  *
  * <p>Safety rules: a stale state never looks less critical than what might be active (UAT/PROD keep their colour and
- * are marked "(last)"; DEV/TEST/UNKNOWN become UNKNOWN with the text "last: DEV"); a manual override never hides a more
+ * are marked "(last)"; DEV/SIT/UNKNOWN become UNKNOWN with the text "last: DEV"); a manual override never hides a more
  * critical detected environment; an editor that looks like a server asset but cannot be parsed is UNKNOWN.
  */
 public final class StateResolver {

@@ -34,8 +34,8 @@ class ResolverTest {
     void severityOrder() {
         assertTrue(Environment.PROD.isMoreCriticalThan(Environment.UAT));
         assertTrue(Environment.UAT.isMoreCriticalThan(Environment.UNKNOWN));
-        assertTrue(Environment.UNKNOWN.isMoreCriticalThan(Environment.TEST));
-        assertTrue(Environment.TEST.isMoreCriticalThan(Environment.DEV));
+        assertTrue(Environment.UNKNOWN.isMoreCriticalThan(Environment.SIT));
+        assertTrue(Environment.SIT.isMoreCriticalThan(Environment.DEV));
         assertFalse(Environment.DEV.isMoreCriticalThan(Environment.DEV));
         assertEquals(Environment.UAT, Environment.fromName(" uat "));
         assertNull(Environment.fromName("nope"));
@@ -102,12 +102,12 @@ class ResolverTest {
     void staleTestUatProd() {
         ServerRef t = new ServerRef("t.example.test", 1, "P", "");
         ServerRef u = new ServerRef("u.example.test", 1, "P", "");
-        MappingRuleSet rs = MappingRuleSet.build(List.of(new MappingRule(RuleKind.HOST, "t.example.test", Environment.TEST),
+        MappingRuleSet rs = MappingRuleSet.build(List.of(new MappingRule(RuleKind.HOST, "t.example.test", Environment.SIT),
                 new MappingRule(RuleKind.HOST, "u.example.test", Environment.UAT)));
         SafetyState st = StateResolver.resolve(Detection.NONE,
                 StateResolver.resolve(Detection.of(t, Source.EDITOR), null, null, rs), null, rs);
         assertEquals(Environment.UNKNOWN, st.environment());
-        assertEquals("last: TEST", st.label());
+        assertEquals("last: SIT", st.label());
         SafetyState su = StateResolver.resolve(Detection.NONE,
                 StateResolver.resolve(Detection.of(u, Source.EDITOR), null, null, rs), null, rs);
         assertEquals(Environment.UAT, su.environment());
@@ -147,7 +147,7 @@ class ResolverTest {
         SafetyState u = StateResolver.resolve(Detection.UNPARSEABLE, null, ManualOverride.DEV, RULES);
         assertEquals(Environment.UNKNOWN, u.environment());
         assertEquals("DEV (manual) - active server is UNKNOWN", u.label());
-        SafetyState unmapped = StateResolver.resolve(Detection.of(PROD, Source.EDITOR), null, ManualOverride.TEST,
+        SafetyState unmapped = StateResolver.resolve(Detection.of(PROD, Source.EDITOR), null, ManualOverride.SIT,
                 MappingRuleSet.EMPTY);
         assertEquals(Environment.UNKNOWN, unmapped.environment());
         // no server in the active editor: the manual choice is shown as is
@@ -163,8 +163,8 @@ class ResolverTest {
         assertEquals("PROD (manual)", s.label());
         assertEquals(Source.MANUAL, s.source());
         assertEquals(DEVS, s.server());
-        SafetyState noServer = StateResolver.resolve(Detection.NONE, null, ManualOverride.TEST, RULES);
-        assertEquals("TEST (manual)", noServer.label());
+        SafetyState noServer = StateResolver.resolve(Detection.NONE, null, ManualOverride.SIT, RULES);
+        assertEquals("SIT (manual)", noServer.label());
         assertNull(noServer.server());
     }
 

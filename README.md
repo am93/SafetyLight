@@ -1,10 +1,10 @@
 # SafetyLight
 
 SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25, Java 17). It shows a colour indicator (a
-light plus text) for the environment (DEV, TEST, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
+light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.0-SNAPSHOT. Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.1-SNAPSHOT. Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -17,7 +17,7 @@ shows the resulting environment. A server that no rule matches is shown as **UNK
 - Active editor with a server: that server's environment.
 - Active editor without a server (text editor, Welcome, ...): the last known state, always marked and hatched, and never
   shown as a less critical environment than it could be. A last UAT/PROD keeps its colour with the text `PROD (last)`
-  (shown even if "show text" is off). A last DEV/TEST/UNKNOWN is shown in the UNKNOWN warning style as `last: DEV`.
+  (shown even if "show text" is off). A last DEV/SIT/UNKNOWN is shown in the UNKNOWN warning style as `last: DEV`.
 - Editor that looks like a server asset (tooltip contains `@`) but cannot be parsed: UNKNOWN (`UNKNOWN (unreadable)`).
 - No server seen yet: `no server` (UNKNOWN).
 - Manual override (menu): `PROD (manual)` etc. It never hides a more critical detected environment: with `Manual: DEV`
@@ -37,15 +37,15 @@ Preferences > SafetyLight:
 
 - **Mapping rules** (table with Add / Edit / Remove / Up / Down). Kinds: `HOST_PORT` (exact `host:port`), `HOST` (any port) and
   `REGEX` (case-insensitive, must match the whole `host:port`). A `HOST` rule takes a host without port (a port is rejected).
-  **All matching rules count and the most critical environment wins** (PROD > UAT > UNKNOWN > TEST > DEV); rule order does
+  **All matching rules count and the most critical environment wins** (PROD > UAT > UNKNOWN > SIT > DEV); rule order does
   not matter. Duplicate or conflicting HOST/HOST_PORT keys are flagged in the page. At most 500 rules. The rule dialog validates live (including regexes) and has a "try it" field.
   Example rules (invented hosts): `HOST_PORT dev-is.example.test:5555 -> DEV`, `HOST uat-is.example.test -> UAT`,
   `REGEX prod-is-\d+\.example\.test:\d+ -> PROD`.
 - **Default is no rules**: everything is UNKNOWN until you configure it (a hint is shown).
 - **Colours** per environment (background and light; the text colour is chosen automatically for contrast).
-- **Window title prefix** `[PROD] ` (default **off**, unverified, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light.
+- **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light.
 
-The indicator menu (click or right-click): Auto detect, Manual DEV / TEST / UAT / PROD, Copy SafetyLight diagnostics,
+The indicator menu (click or right-click): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics,
 Preferences.
 
 ## If the toolbar light is missing
@@ -53,6 +53,10 @@ Preferences.
 The light is contributed to the main toolbar (`toolbar:org.eclipse.ui.main.toolbar`). Whether Designer's main toolbar hosts
 such contributions is unverified. If it does not appear, open **Window > Show View > Other > SafetyLight > SafetyLight**: the
 view shows the same light and text plus server and package, from the same state model.
+
+The light sizes itself from the real text extent and the font in use (bold), with a DPI-aware scale, a minimum height of about
+22 px at 100% zoom, and long labels shortened with `...`. This sizing is UNVERIFIED in Designer; if it is still wrong, send a
+screenshot and the Designer display scaling setting.
 
 ## What is verified and what is not
 
@@ -63,9 +67,11 @@ view shows the same light and text plus server and package, from the same state 
 | Build with JDK 17, Maven 3.9.11, Tycho 4.0.13; class files <= major 61 | VERIFIED by the build |
 | Tooltips of other editor types (mapping, schema, document type, adapter, ...) | UNVERIFIED; unknown formats give "no server" |
 | Window-title parsing (`Workspace - host:port@package/...`, user-reported) | UNVERIFIED, only a fallback when no editor is active |
-| Toolbar control shows up in Designer, painting, dark theme, high DPI | UNVERIFIED (compile-checked only) |
+| Toolbar control is detected and shown in Designer 11.1; `[DEV]` title prefix works (user photo) | USER-OBSERVED |
+| First toolbar sizing (very wide, few pixels tall, clipped text) | USER-OBSERVED as wrong; replaced |
+| DPI-aware sizing (real text extent, font-derived scale, ellipsis, toolbar re-layout), painting, dark theme | UNVERIFIED (compile-checked and pure math unit-tested only) |
 | Fallback view, preference page, menu, clipboard action | UNVERIFIED (compile-checked only) |
-| Window title prefix, including re-applying it after the workbench resets the title | UNVERIFIED |
+| Re-applying the title prefix after the workbench resets the title | UNVERIFIED |
 | Part activation / property events fire as expected for Designer's editors | UNVERIFIED |
 
 ## Limits

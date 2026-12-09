@@ -34,12 +34,12 @@ class MappingTest {
     @Test
     void mostCriticalMatchingRuleWinsRegardlessOfKind() {
         MappingRuleSet s = MappingRuleSet.build(List.of(
-                r(RuleKind.REGEX, ".*", Environment.TEST),
+                r(RuleKind.REGEX, ".*", Environment.SIT),
                 r(RuleKind.HOST, "is.example.test", Environment.UAT),
                 r(RuleKind.HOST_PORT, "is.example.test:5555", Environment.PROD)));
         assertEquals(Environment.PROD, s.resolve(ref("is.example.test", 5555)));
         assertEquals(Environment.UAT, s.resolve(ref("is.example.test", 6666)));
-        assertEquals(Environment.TEST, s.resolve(ref("x.example.test", 5555)));
+        assertEquals(Environment.SIT, s.resolve(ref("x.example.test", 5555)));
     }
 
     @Test
@@ -70,7 +70,7 @@ class MappingTest {
     void duplicateAndConflictWarnings() {
         MappingRuleSet s = MappingRuleSet.build(List.of(r(RuleKind.HOST, "a.example.test", Environment.DEV),
                 r(RuleKind.HOST, "A.example.test", Environment.DEV),
-                r(RuleKind.HOST_PORT, "a.example.test:1", Environment.TEST),
+                r(RuleKind.HOST_PORT, "a.example.test:1", Environment.SIT),
                 r(RuleKind.HOST_PORT, "a.example.test:1", Environment.PROD)));
         assertEquals(2, s.warnings().size(), s.warnings().toString());
         assertTrue(s.warnings().get(0).contains("duplicates rule 1"));
@@ -92,7 +92,7 @@ class MappingTest {
     @Test
     void regexUsesFullMatchSemantics() {
         MappingRuleSet s = MappingRuleSet.build(List.of(r(RuleKind.REGEX, "dev", Environment.DEV),
-                r(RuleKind.REGEX, "dev-is\\.example\\.test", Environment.TEST)));
+                r(RuleKind.REGEX, "dev-is\\.example\\.test", Environment.SIT)));
         assertEquals(Environment.UNKNOWN, s.resolve(ref("dev-is.example.test", 5555)));
         MappingRuleSet s2 = MappingRuleSet.build(List.of(r(RuleKind.REGEX, "dev-is\\.example\\.test:5555", Environment.DEV)));
         assertEquals(Environment.DEV, s2.resolve(ref("dev-is.example.test", 5555)));
@@ -127,11 +127,11 @@ class MappingTest {
     @Test
     void redosPatternIsBoundedAndTreatedAsNoMatch() {
         MappingRuleSet s = MappingRuleSet.build(List.of(r(RuleKind.REGEX, "(a+)+b", Environment.PROD),
-                r(RuleKind.REGEX, ".*", Environment.TEST)));
+                r(RuleKind.REGEX, ".*", Environment.SIT)));
         long t0 = System.nanoTime();
         Environment e = s.resolve(ref("a".repeat(60) + ".example.test", 5555));
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        assertEquals(Environment.TEST, e, "evil rule gives up, next rule is tried");
+        assertEquals(Environment.SIT, e, "evil rule gives up, next rule is tried");
         assertTrue(ms < 2_000, "took " + ms + " ms");
     }
 

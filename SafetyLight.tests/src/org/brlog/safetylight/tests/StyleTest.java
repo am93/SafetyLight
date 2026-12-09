@@ -91,6 +91,21 @@ class StyleTest {
     }
 
     @Test
+    void legacyTestTokenMapsToSit() {
+        assertEquals(Environment.SIT, Environment.fromName("TEST"));
+        assertEquals(Environment.SIT, Environment.fromName(" test "));
+        assertEquals(Environment.SIT, Environment.fromName("SIT"));
+        List<MappingRule> r = SettingsCodec.decodeRules("HOST|TEST|a.example.test");
+        assertEquals(1, r.size());
+        assertEquals(Environment.SIT, r.get(0).environment());
+        assertEquals("HOST|SIT|a.example.test", SettingsCodec.encodeRules(r));
+        ColorProfile q = ColorProfile.decode("TEST=000001,000002,000003");
+        assertEquals(new ColorProfile.Colors(1, 2, 3), q.get(Environment.SIT));
+        assertTrue(ColorProfile.defaults().encode().contains("SIT="));
+        assertFalse(ColorProfile.defaults().encode().contains("TEST="));
+    }
+
+    @Test
     void decodeNeverThrowsAndSkipsInvalid() {
         assertTrue(SettingsCodec.decodeRules(null).isEmpty());
         assertTrue(SettingsCodec.decodeRules("").isEmpty());

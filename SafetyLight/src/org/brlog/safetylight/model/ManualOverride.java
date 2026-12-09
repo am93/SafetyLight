@@ -2,7 +2,7 @@ package org.brlog.safetylight.model;
 
 /** User choice: automatic detection or a fixed environment. */
 public enum ManualOverride {
-    AUTO(null), DEV(Environment.DEV), TEST(Environment.TEST), UAT(Environment.UAT), PROD(Environment.PROD);
+    AUTO(null), DEV(Environment.DEV), SIT(Environment.SIT), UAT(Environment.UAT), PROD(Environment.PROD);
 
     private final Environment environment;
 

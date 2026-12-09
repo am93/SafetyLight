@@ -2,11 +2,11 @@
 <feature
       id="org.brlog.safetylight.feature"
       label="SafetyLight"
-      version="0.1.0.qualifier"
+      version="0.1.1.qualifier"
       provider-name="brlog">
 
    <description>
-      SafetyLight shows a colour indicator (DEV, TEST, UAT, PROD) for the Integration Server behind the active editor.
+      SafetyLight shows a colour indicator (DEV, SIT, UAT, PROD) for the Integration Server behind the active editor.
    </description>
 
    <copyright>

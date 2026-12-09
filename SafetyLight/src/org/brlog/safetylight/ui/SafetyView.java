@@ -33,10 +33,8 @@ public class SafetyView extends ViewPart {
         root = new Composite(parent, SWT.NONE);
         root.setLayout(new GridLayout(1, false));
         IndicatorCanvas canvas = new IndicatorCanvas(root, w, service);
-        GridData gd = new GridData(SWT.LEFT, SWT.TOP, false, false);
-        gd.widthHint = 220;
-        gd.heightHint = canvas.computeSize(SWT.DEFAULT, SWT.DEFAULT).y;
-        canvas.setLayoutData(gd);
+        // size comes from the canvas' own DPI-aware computeSize; no fixed pixel hints
+        canvas.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
         server = new Label(root, SWT.NONE);
         server.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         source = new Label(root, SWT.NONE);

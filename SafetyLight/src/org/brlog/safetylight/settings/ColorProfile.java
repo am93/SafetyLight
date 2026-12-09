@@ -36,7 +36,7 @@ public final class ColorProfile {
     public static ColorProfile defaults() {
         Colors[] c = new Colors[Environment.values().length];
         c[Environment.DEV.ordinal()] = Colors.of(0x2E7D32, 0x69F0AE);
-        c[Environment.TEST.ordinal()] = Colors.of(0xF9A825, 0xFFF176);
+        c[Environment.SIT.ordinal()] = Colors.of(0xF9A825, 0xFFF176);
         c[Environment.UAT.ordinal()] = Colors.of(0xEF6C00, 0xFFB74D);
         c[Environment.PROD.ordinal()] = Colors.of(0xC62828, 0xFF5252);
         c[Environment.UNKNOWN.ordinal()] = Colors.of(UNKNOWN_BG, UNKNOWN_LIGHT);
@@ -53,7 +53,7 @@ public final class ColorProfile {
         return new ColorProfile(c);
     }
 
-    /** Preference string: {@code DEV=bg,fg,light;TEST=...} with 6-digit hex values. */
+    /** Preference string: {@code DEV=bg,fg,light;SIT=...} with 6-digit hex values. */
     public String encode() {
         StringBuilder sb = new StringBuilder();
         for (Environment e : Environment.values()) {

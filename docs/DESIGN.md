@@ -6,14 +6,17 @@
   `getTitleToolTip()` is `<host>:<port>@<Package>/<ns.path>:<name>`; the editor input class is
   `com.softwareag.is.ui.navigator.input.ISAssetEditorInput`, not a workspace file. SafetyLight does not depend on that class.
 - **USER-REPORTED, UNVERIFIED:** the window title contains the same text (`Workspace - host:port@package/...`).
-- **UNVERIFIED:** everything that runs inside Designer: toolbar hosting, painting, event behaviour, title prefix, view,
-  preference page, behaviour of other editor types.
+- **USER-OBSERVED (photo, Designer 11.1, Windows 11, high DPI):** the toolbar control is detected and shown, and the `[DEV]`
+  window-title prefix works. The first toolbar version was sized wrongly: a very wide, only a few pixels tall bar with tiny,
+  clipped text. The sizing described under "DPI-aware sizing" is the fix and is itself **UNVERIFIED** until retested.
+- **UNVERIFIED:** everything else that runs inside Designer: painting details, event behaviour, view, preference page,
+  behaviour of other editor types.
 
 ## Packages
 
 | Package | Content | SWT-free, unit-tested |
 |---|---|---|
-| `model` | `Environment` (severity order DEV 0 < TEST 1 < UNKNOWN 2 < UAT 3 < PROD 4), `ServerRef`, `SafetyState`, `Source`, `ManualOverride` | yes |
+| `model` | `Environment` (severity order DEV 0 < SIT 1 < UNKNOWN 2 < UAT 3 < PROD 4), `ServerRef`, `SafetyState`, `Source`, `ManualOverride` | yes |
 | `parse` | `TooltipParser` (single pass, no regex), `TooltipCache` (bounded LRU) | yes |
 | `mapping` | `MappingRule`, `MappingRuleSet` (compiled once, ReDoS step budget), `GuardedCharSequence` | yes |
 | `settings` | `ColorProfile`, `Contrast`, `Settings`, `SettingsCodec` | yes |
@@ -42,7 +45,7 @@
 ## Rules and states
 
 Mapping precedence: **among all matching rules (exact `host:port`, host, regex) the most critical environment wins**
-(severity DEV < TEST < UNKNOWN < UAT < PROD); order and kind do not matter, so a broad rule can never mask a more critical
+(severity DEV < SIT < UNKNOWN < UAT < PROD); order and kind do not matter, so a broad rule can never mask a more critical
 specific one. Duplicate or conflicting `host:port` / host keys are reported as warnings in the preference page (the more
 critical one is used). Regexes are case-insensitive, full match on `host:port`, and run on a `CharSequence` wrapper that
 counts `charAt` calls (budget 20,000, sub-sequences share the budget); an exhausted budget, a `StackOverflowError` or any
@@ -54,12 +57,31 @@ State (safety principle: never display something as less critical than what coul
 - server in editor -> its environment;
 - editor tooltip contains `@` but is unparseable -> UNKNOWN, `UNKNOWN (unreadable)`;
 - no server in editor -> last known server, stale: last UAT/PROD keeps its colour and is labelled `PROD (last)` (text always
-  shown, hatched background); last DEV/TEST/UNKNOWN is shown in the UNKNOWN style as `last: DEV`;
+  shown, hatched background); last DEV/SIT/UNKNOWN is shown in the UNKNOWN style as `last: DEV`;
 - nothing ever seen -> `no server`;
 - manual override -> the more critical of (override, detected environment of the active server); label `DEV (manual)` or,
   when the detected one is more critical, `DEV (manual) - active server is PROD` in the detected environment's style.
   Stale or manual states always show their text, whatever "show text" says.
 UNKNOWN is a purple warning style with white text.
+
+## DPI-aware sizing (UNVERIFIED in Designer)
+
+Suspected cause of the squashed bar (HYPOTHESIS, not proven): the old `computeSize` used constants and an average-character
+based width with a 22 character minimum, measured with the default font, and nothing re-laid out the toolbar item reliably;
+the tool item therefore got a wrong width and a height that did not come from the real font. What is certain is only the
+symptom in the photo.
+
+Now `IndicatorCanvas.computeSize` measures with a `GC` using the font actually in use (bold), and `LabelLayoutMath` (SWT-free,
+unit-tested) turns the measurements into sizes: height = max(font height + 2 x 4, 22) and width = padding + light + gap +
+text extent + padding, all multiplied by a scale factor. The factor is `fontHeight / 16`, clamped to 1..4: it follows the font
+the widget really uses, so it is right whether SWT autoscales (points) or reports raw pixels, and avoids scaling twice. Long
+labels (`DEV (manual) - active server is PROD`) are capped at 30 average characters and ellipsized with `...` (the tooltip
+keeps the full text). `IndicatorControl.computeWidth` returns the same preferred width for the toolbar item. When a state
+change alters the preferred size, `apply()` updates the width of the hosting separator `ToolItem` (found by walking up to the
+`ToolBar`) and calls `layout(true, true)` on the parent and `requestLayout()`, only if the size actually changed and never from
+inside a layout pass. Painting uses `getClientArea()`, centres light and text vertically, fills the whole area with the
+environment colour, draws the light with a 1 px outline, and uses the contrast text colour (stored colours below 4.5:1 are
+replaced by black or white). Stale states keep the hatch. The fallback view uses the same canvas.
 
 ## Performance and robustness
 

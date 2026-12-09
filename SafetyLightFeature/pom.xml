@@ -4,11 +4,11 @@
   <parent>
     <groupId>org.brlog.safetylight</groupId>
     <artifactId>org.brlog.safetylight.parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.1-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>org.brlog.safetylight.feature</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.1-SNAPSHOT</version>
   <packaging>eclipse-feature</packaging>
   <name>SafetyLight - Feature</name>
 
