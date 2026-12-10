@@ -127,6 +127,25 @@ size (`BadgeText.zoomFromDpi(display DPI)`, 100 fallback), explicitly clears alp
 outcome line and the `UIElement` class name. `SafetyView` shows the same image in an SWT `Label`. A device zoom other than 100 gets a
 larger pixel image used as a 100 % image (no per-zoom provider), which may look too large at 125%+; accepted for this diagnosis step.
 
+**0.1.4 root cause of the invisible icon (found in the 4.25 sources/bytecode, UNVERIFIED in Designer until retested).**
+`UIElement.setIcon(desc)` of a menuContribution item is implemented by `SlaveCommandService$1.setIcon`, which does
+`item.setIconURI(MenuHelper.getIconURI(desc, context))` (org.eclipse.ui.workbench 3.126). In 4.25 `MenuHelper.getIconURI(ImageDescriptor,
+IEclipseContext)` maps only descriptors whose class name ends with `URLImageDescriptor`, `DeferredImageDescriptor` or
+`FileImageDescriptor` (private fields read by reflection), otherwise `IAdaptable` to URL/URI, and returns **null** for anything else.
+`ImageDescriptor.createFromImageData` (`ImageDataImageDescriptor`) is none of these, so `iconURI` became null and
+`AbstractContributionItem.updateIcons` (renderers.swt) set an empty image. `setIcon` succeeded without error, the static
+`plugin.xml` icon was overwritten by the null on the first update, and text (`setLabel`) was unaffected: exactly the symptoms. The renderer
+only ever reads `MToolItem.getIconURI()` (and the transient `e4_disabled_icon_image_key`).
+Fix: `BadgeImages` writes each badge as a PNG into `<state location>/badges/badge-<sha256 prefix>.png` (+ `@2x.png`, which
+`URLImageDescriptor` picks on high-DPI displays) and returns `ImageDescriptor.createFromURL(file URL)`, so the standard path produces
+a `file:` icon URI. `BadgeFiles` (SWT-free, unit-tested) does the hashing, atomic temporary-file write, owner-only permissions
+(POSIX where available) and an LRU bound of 40 files; the cache is regenerated if a file vanishes. Colours stay user-configurable
+(the key contains label and colours). If the file cannot be written the `ImageData` descriptor is returned as a last resort and the
+reason is recorded. Diagnostics now show the icon route (file URL / image-data fallback), the descriptor class, the URL without its path, and
+a probe of the e4 `MToolItem` (iconURI, SWT image present, text, item bounds; `ToolItemProbe`, only on "Copy diagnostics", through the
+public model API; `org.eclipse.e4.ui.model.workbench` and `org.eclipse.e4.ui.workbench` were added as **optional** `Require-Bundle`).
+Other hypotheses are covered by the same change: the static `icon="icons/light.png"` stays as the initial icon, the text is always set.
+
 **Fallback:** `SafetyView` (Window > Show View > SafetyLight) keeps the native `Label` panel (`IndicatorPanel`, text such as
 `● DEV`, `● ⚠ PROD (last)`); also not yet confirmed in Designer. Its diagnostics (`LayoutDiagnostics`: control chain, font
 height, DPI, monitor zoom, preferred size) are appended only when copied from the view's menu, to confirm its sizing later.

@@ -8,6 +8,8 @@ import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.ui.IWorkbenchWindow;
+import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.dialogs.PreferencesUtil;
 
 /** Shared UI actions of the indicator menu and the view. */
@@ -19,13 +21,30 @@ final class Actions {
 
     /** @param probe the view indicator's label whose layout is described too (null from the toolbar item) */
     static void copyDiagnostics(Display display, SafetyService service, Control probe) {
-        String text = service.diagnostics() + (probe == null ? "" : LayoutDiagnostics.describe(probe));
+        String model = modelProbe();
+        String text = service.diagnostics() + model + (probe == null ? "" : LayoutDiagnostics.describe(probe));
         Clipboard cb = new Clipboard(display);
         try {
             cb.setContents(new Object[] { text }, new Transfer[] { TextTransfer.getInstance() });
         } finally {
             cb.dispose();
         }
+    }
+
+    /** One line about the e4 tool item; never throws (the e4 bundles are optional). */
+    private static String modelProbe() {
+        String info;
+        try {
+            IWorkbenchWindow w = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
+            if (w == null) {
+                IWorkbenchWindow[] all = PlatformUI.getWorkbench().getWorkbenchWindows();
+                w = all.length > 0 ? all[0] : null;
+            }
+            info = ToolItemProbe.describe(w);
+        } catch (RuntimeException | LinkageError e) {
+            info = "probe unavailable: " + e.getClass().getSimpleName(); //$NON-NLS-1$
+        }
+        return "tool item model (probed now): " + info + '\n'; //$NON-NLS-1$
     }
 
     static void openPreferences(Shell shell) {

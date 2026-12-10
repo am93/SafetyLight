@@ -1,5 +1,6 @@
 package org.brlog.safetylight;
 
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.brlog.safetylight.metrics.Metrics;
@@ -33,6 +34,19 @@ public class Activator extends Plugin {
         } finally {
             plugin = null;
             super.stop(context);
+        }
+    }
+
+    /** The per-user state directory of the bundle, or null when unavailable (bundle stopped, no workspace). */
+    public static Path stateDirectory() {
+        Activator a = plugin;
+        if (a == null) {
+            return null;
+        }
+        try {
+            return a.getStateLocation().toFile().toPath();
+        } catch (IllegalStateException | UnsupportedOperationException e) {
+            return null;
         }
     }
 

@@ -1,20 +1,29 @@
 package org.brlog.safetylight.ui;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.brlog.safetylight.Activator;
+import org.brlog.safetylight.metrics.Metrics;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.FontData;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
+import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.PaletteData;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.RGB;
@@ -25,9 +34,8 @@ import org.eclipse.swt.widgets.Display;
  * Pure-SWT renderer of the toolbar badge, deliberately plain: an OPAQUE solid rectangle in the environment colour with a
  * 1 px darker border and the short text of {@link BadgeText} in the contrast-safe foreground colour. No alpha channel,
  * no transparent pixel, no anti-aliased mask: the result cannot become transparent. It is drawn with an SWT {@link GC}
- * directly at device pixel size (logical size scaled by the device zoom, derived from the display DPI with a safe 100 %
- * fallback), read back with {@link Image#getImageData()} and handed out as an {@link ImageDescriptor} created from that
- * {@link ImageData}. All images, fonts, colours and GCs are disposed before returning; only {@link ImageData} leaves
+ * at 100 % and 200 %, read back with {@link Image#getImageData()}, saved as PNG files ({@link BadgeFiles}) and handed out
+ * as a URL-backed {@link ImageDescriptor} (the 4.25 toolbar bridge ignores in-memory descriptors). All images, fonts, colours and GCs are disposed before returning; only {@link ImageData} leaves
  * this class. UNVERIFIED in Designer.
  */
 final class BadgeImages {
@@ -35,11 +43,15 @@ final class BadgeImages {
     private static final int MAX_POINTS = 9;
     private static final int MIN_POINTS = 4;
 
-    private static final Map<String, ImageDescriptor> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
+    /** A cached badge: the descriptor handed out and the PNG file behind it (null for the in-memory fallback). */
+    private record Badge(ImageDescriptor descriptor, Path file) {
+    }
+
+    private static final Map<String, Badge> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
         private static final long serialVersionUID = 1L;
 
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, ImageDescriptor> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<String, Badge> eldest) {
             return size() > MAX_CACHED;
         }
     };
@@ -47,34 +59,67 @@ final class BadgeImages {
     private BadgeImages() {
     }
 
-    /** Descriptor for the badge; the same instance is returned for the same (label, colours) while it stays cached. */
+    /**
+     * Descriptor for the badge; the same instance is returned for the same (label, colours) while it stays cached and
+     * its file exists. Preferred form: {@code ImageDescriptor.createFromURL(file URL)} of a PNG in the plug-in state
+     * location, because Eclipse 4.25 maps only URL-backed descriptors to the {@code iconURI} of the tool item (see
+     * {@link BadgeFiles}). If the file cannot be written the in-memory {@code ImageData} descriptor is returned (which
+     * the 4.25 bridge ignores, but nothing else is available) and the reason is recorded in the metrics.
+     */
     static synchronized ImageDescriptor descriptor(String label, int background, int foreground) {
         String key = BadgeText.key(label, background, foreground);
-        ImageDescriptor d = CACHE.get(key);
-        if (d == null) {
-            ImageData data = render(label, background, foreground, deviceZoom());
-            Activator.metrics().imageInfo(describe(data, background));
-            d = ImageDescriptor.createFromImageData(data);
-            CACHE.put(key, d);
+        Badge b = CACHE.get(key);
+        if (b != null && (b.file() == null || Files.isRegularFile(b.file()))) {
+            Activator.metrics().iconPath(b.file() == null ? "image-data fallback (cached)" : "file URL (cached)", //$NON-NLS-1$ //$NON-NLS-2$
+                    b.descriptor().getClass().getName(), BadgeFiles.describeUrl(b.file() == null ? null : b.file().toUri().toString()));
+            return b.descriptor();
         }
-        return d;
+        ImageData data = render(label, background, foreground, 100);
+        Activator.metrics().imageInfo(describe(data, background));
+        b = viaFile(key, label, background, foreground, data);
+        CACHE.put(key, b);
+        return b.descriptor();
+    }
+
+    private static Badge viaFile(String key, String label, int background, int foreground, ImageData data) {
+        Metrics m = Activator.metrics();
+        try {
+            Path dir = Activator.stateDirectory();
+            if (dir == null) {
+                throw new IOException("no state location"); //$NON-NLS-1$
+            }
+            dir = dir.resolve("badges"); //$NON-NLS-1$
+            String base = BadgeFiles.baseName(key);
+            Path png = BadgeFiles.ensure(dir, base + BadgeFiles.SUFFIX, t -> save(data, t));
+            // high-DPI variant, picked by SWT (URLImageDescriptor looks for "<name>@2x.png" next to the file)
+            Path png2x = BadgeFiles.ensure(dir, base + BadgeFiles.SUFFIX_2X,
+                    t -> save(render(label, background, foreground, 200), t));
+            BadgeFiles.prune(dir, BadgeFiles.MAX_FILES,
+                    Set.of(png.getFileName().toString(), png2x.getFileName().toString()));
+            URL url = png.toUri().toURL();
+            ImageDescriptor d = ImageDescriptor.createFromURL(url);
+            m.iconPath("file URL", d.getClass().getName(), BadgeFiles.describeUrl(url.toString())); //$NON-NLS-1$
+            return new Badge(d, png);
+        } catch (IOException | RuntimeException | LinkageError e) {
+            m.error("badge file: " + e.getClass().getSimpleName()); //$NON-NLS-1$
+            ImageDescriptor d = ImageDescriptor.createFromImageData(data);
+            m.iconPath("image-data fallback (" + e.getClass().getSimpleName() + ')', d.getClass().getName(), BadgeFiles.describeUrl(null)); //$NON-NLS-1$
+            return new Badge(d, null);
+        }
+    }
+
+    private static void save(ImageData data, Path target) throws IOException {
+        ImageLoader loader = new ImageLoader();
+        loader.data = new ImageData[] { data };
+        try (OutputStream out = Files.newOutputStream(target)) {
+            loader.save(out, SWT.IMAGE_PNG);
+        } catch (SWTException e) {
+            throw new IOException(e);
+        }
     }
 
     static synchronized int cachedCount() {
         return CACHE.size();
-    }
-
-    /** Device zoom in percent from the display DPI; 100 when unknown. */
-    static int deviceZoom() {
-        try {
-            Display d = Display.getDefault();
-            if (d != null && !d.isDisposed()) {
-                return BadgeText.zoomFromDpi(d.getDPI().x);
-            }
-        } catch (RuntimeException | LinkageError e) {
-            // fall through to the safe default
-        }
-        return 100;
     }
 
     /** Renders the opaque badge for a zoom in percent; never returns null. */

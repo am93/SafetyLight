@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.4-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.5-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -80,6 +80,12 @@ not (the item may be wider because it can show icon and text). The view also sho
 **Copy SafetyLight diagnostics** now also reports the last badge image (size, depth, alpha/transparentPixel presence, centre and
 corner pixel colour, count of background-coloured pixels), whether `setIcon`/`setText`/`setTooltip` succeeded, the last error
 (short) and the class name of the toolbar `UIElement`. If the item is still blank, send that text.
+
+**0.1.4 cause found (from the Eclipse 4.25 sources, not yet confirmed in Designer):** the workbench bridge turns the icon given to
+`setIcon` into an icon URI only for URL-backed descriptors (`MenuHelper.getIconURI`); our in-memory image descriptor became "no icon".
+The badge is now written as a PNG file in the plug-in state area (`badges/`, owner-only, at most 40 files, plus an `@2x` variant) and
+passed as a file URL. **Copy SafetyLight diagnostics** now also reports the icon route, the descriptor class, the icon URL (without its
+path) and what the toolbar item itself holds (icon URI, whether the SWT item has an image, its size).
 
 **Unverified:** whether Designer calls the updater and refreshes the item when the state changes (`IElementUpdater` on the main
 toolbar), and how the badge looks at your zoom. **If the item shows only the default light icon, or does not change when you

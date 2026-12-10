@@ -22,6 +22,9 @@ public final class Metrics {
     private volatile String setTooltip = "not called";
     private volatile String lastError = "";
     private volatile String elementClass = "(none yet)";
+    private volatile String iconPath = "(none yet)";
+    private volatile String iconDescriptor = "(none yet)";
+    private volatile String iconUrl = "(none yet)";
 
     public void event() {
         events.incrementAndGet();
@@ -79,6 +82,16 @@ public final class Metrics {
     /** Class name of the UIElement given to the updater (class name only). */
     public void elementClass(String name) {
         elementClass = name;
+    }
+
+    /**
+     * Which route produced the icon given to {@code UIElement.setIcon}: a short description, the class name of the
+     * descriptor and a path-free description of its URL.
+     */
+    public void iconPath(String path, String descriptorClass, String url) {
+        iconPath = path;
+        iconDescriptor = descriptorClass;
+        iconUrl = url;
     }
 
     public long itemRefreshes() {
@@ -139,6 +152,8 @@ public final class Metrics {
                 .append(setTooltip).append(", last error: ").append(lastError.isEmpty() ? "none" : lastError)
                 .append('\n');
         sb.append("UIElement class: ").append(elementClass).append('\n');
+        sb.append("icon: route ").append(iconPath).append(", descriptor class ").append(iconDescriptor)
+                .append(", url ").append(iconUrl).append('\n');
         sb.append("mapping rules: ").append(ruleCount).append('\n');
         sb.append("regex evaluations aborted: ").append(MappingRuleSet.regexAborts()).append('\n');
         if (state != null) {

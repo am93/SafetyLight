@@ -4,7 +4,7 @@
 
   <groupId>org.brlog.safetylight</groupId>
   <artifactId>org.brlog.safetylight.parent</artifactId>
-  <version>0.1.4-SNAPSHOT</version>
+  <version>0.1.5-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>SafetyLight - Parent</name>
   <!-- Build requirements: JDK 17 (or older than 21) and Apache Maven 3.9.x.
@@ -60,7 +60,7 @@
             <artifact>
               <groupId>org.brlog.safetylight</groupId>
               <artifactId>org.brlog.safetylight.target</artifactId>
-              <version>0.1.4-SNAPSHOT</version>
+              <version>0.1.5-SNAPSHOT</version>
             </artifact>
           </target>
           <environments>
