@@ -12,7 +12,7 @@ does and does not do. These statements describe the source code of this reposito
 - **No Designer settings, no credentials.** SafetyLight does not read Designer or Integration Server preferences, secure
   storage or passwords, and never handles credentials.
 - **Storage.** The only data written are four keys in SafetyLight's own node of the instance preferences
-  (`org.brlog.safetylight`): `rules`, `colors`, `titlePrefix`, `showText`. Rules contain host names / patterns the user typed.
+  (`org.brlog.safetylight`): `rules`, `titlePrefix`, `showText`. Rules contain host names / patterns the user typed.
 - **Input handling.** The tooltip parser is a hand-written single pass without regular expressions, caps the input at 1024
   characters (parsing only the first line) and rejects control characters. User regular expressions are compiled once, limited to 256 characters, matched
   with full-match semantics against `host:port` only (at most about 260 characters) and aborted after a step budget

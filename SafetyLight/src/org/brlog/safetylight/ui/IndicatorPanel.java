@@ -5,8 +5,8 @@ import java.util.function.Consumer;
 
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.model.ManualOverride;
+import org.brlog.safetylight.model.Environment;
 import org.brlog.safetylight.model.SafetyState;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.state.SafetyService;
 import org.eclipse.swt.SWT;
@@ -48,7 +48,7 @@ final class IndicatorPanel extends Composite {
     private final MenuItem[] manualItems = new MenuItem[4];
 
     private SafetyState shown;
-    private ColorProfile.Colors shownColors;
+    private Environment shownColors;
     private String shownText;
     private Color bgColor;
     private Color fgColor;
@@ -163,10 +163,10 @@ final class IndicatorPanel extends Composite {
     private void apply(boolean relayout) {
         SafetyState s = service.current();
         Settings st = SettingsStore.get();
-        ColorProfile.Colors colors = st.colors().get(s.environment());
+        Environment colors = s.environment();
         String text = IndicatorText.build(s, st.showText(), ASCII);
         boolean textChanged = !text.equals(shownText);
-        boolean colorsChanged = !colors.equals(shownColors);
+        boolean colorsChanged = colors != shownColors;
         if (!textChanged && !colorsChanged && s.equals(shown)) {
             return;
         }
@@ -177,7 +177,7 @@ final class IndicatorPanel extends Composite {
         if (colorsChanged) {
             Color oldBg = bgColor;
             Color oldFg = fgColor;
-            bgColor = rgb(colors.background());
+            bgColor = rgb(EnvironmentPalette.background(colors));
             fgColor = rgb(IndicatorText.textColor(colors));
             setBackground(bgColor);
             label.setBackground(bgColor);

@@ -5,7 +5,6 @@ import java.util.function.Consumer;
 
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.model.SafetyState;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.state.SafetyService;
 import org.eclipse.swt.SWT;
@@ -77,18 +76,14 @@ public class SafetyView extends ViewPart {
         }
     }
 
-    /** Same opaque badge image as the toolbar item; replaced (and the old one disposed) only when it changes. */
+    /** Same semaphore badge image as the toolbar item; replaced (and the old one disposed) only when it changes. */
     private void refreshBadge(SafetyState s) {
         try {
-            Settings st = SettingsStore.get();
-            ColorProfile.Colors c = st.colors().get(s.environment());
-            String label = BadgeText.label(s);
-            int fg = IndicatorText.textColor(c);
-            String key = BadgeText.key(label, c.background(), fg);
+            String key = BadgeText.key(s.environment());
             if (key.equals(badgeKey)) {
                 return;
             }
-            Image img = BadgeImages.descriptor(label, c.background(), fg).createImage(badge.getDisplay());
+            Image img = BadgeImages.descriptor(s.environment()).createImage(badge.getDisplay());
             badge.setImage(img);
             if (badgeImage != null) {
                 badgeImage.dispose();

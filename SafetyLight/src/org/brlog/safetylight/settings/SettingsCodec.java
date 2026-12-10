@@ -68,14 +68,6 @@ public final class SettingsCodec {
         return out;
     }
 
-    public static String encodeColors(ColorProfile p) {
-        return p.encode();
-    }
-
-    public static ColorProfile decodeColors(String s) {
-        return ColorProfile.decode(s);
-    }
-
     /** @return the parsed boolean, or {@code def} when {@code s} is neither "true" nor "false" */
     public static boolean decodeBoolean(String s, boolean def) {
         if (s == null) {

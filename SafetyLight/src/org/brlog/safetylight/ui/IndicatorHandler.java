@@ -6,8 +6,6 @@ import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.metrics.Metrics;
 import org.brlog.safetylight.model.ManualOverride;
 import org.brlog.safetylight.model.SafetyState;
-import org.brlog.safetylight.settings.ColorProfile;
-import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.state.SafetyService;
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
@@ -97,13 +95,11 @@ public class IndicatorHandler extends AbstractHandler implements IElementUpdater
             }
             WindowTracker tracker = WindowRegistry.trackerFor(w);
             SafetyState s = tracker.service().current();
-            Settings st = SettingsStore.get();
-            ColorProfile.Colors c = st.colors().get(s.environment());
             String label = BadgeText.label(s);
             Metrics m = Activator.metrics();
             m.elementClass(element.getClass().getName());
             try {
-                element.setIcon(BadgeImages.descriptor(label, c.background(), IndicatorText.textColor(c)));
+                element.setIcon(BadgeImages.descriptor(s.environment()));
                 m.itemStep("icon", null); //$NON-NLS-1$
             } catch (RuntimeException | LinkageError e) {
                 m.itemStep("icon", String.valueOf(e)); //$NON-NLS-1$
@@ -120,7 +116,7 @@ public class IndicatorHandler extends AbstractHandler implements IElementUpdater
             } catch (RuntimeException | LinkageError e) {
                 m.itemStep("tooltip", String.valueOf(e)); //$NON-NLS-1$
             }
-            tracker.shownSignature(IndicatorCommand.signature(s, st));
+            tracker.shownSignature(IndicatorCommand.signature(s));
             Activator.metrics().itemUpdated(label);
         } catch (RuntimeException | LinkageError e) {
             Activator.log("Cannot update indicator item", e); //$NON-NLS-1$

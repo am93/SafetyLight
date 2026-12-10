@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.brlog.safetylight.model.Environment;
 import org.brlog.safetylight.model.SafetyState;
 import org.brlog.safetylight.model.Source;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.junit.jupiter.api.Test;
 
 class IndicatorTextTest {
@@ -77,13 +76,12 @@ class IndicatorTextTest {
     }
 
     @Test
-    void textColourIsContrastSafe() {
-        // stored low-contrast foreground (yellow on yellow) is replaced; a good one is kept
-        assertEquals(0x000000, IndicatorText.textColor(new ColorProfile.Colors(0xF9A825, 0xFFF176, 0)));
-        assertEquals(0xFFFFFF, IndicatorText.textColor(new ColorProfile.Colors(0x2E7D32, 0xFFFFFF, 0)));
+    void textColourIsReadableOnEveryFixedBackground() {
         for (Environment e : Environment.values()) {
-            ColorProfile.Colors c = ColorProfile.defaults().get(e);
-            assertEquals(c.foreground(), IndicatorText.textColor(c));
+            int bg = EnvironmentPalette.background(e);
+            int fg = IndicatorText.textColor(e);
+            assertTrue(fg == 0x000000 || fg == 0xFFFFFF, e.name());
+            assertTrue(org.brlog.safetylight.settings.Contrast.ratio(bg, fg) >= 4.0, e.name());
         }
     }
 }

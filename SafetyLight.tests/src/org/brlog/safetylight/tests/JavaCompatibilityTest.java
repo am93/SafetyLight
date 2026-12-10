@@ -30,7 +30,7 @@ class JavaCompatibilityTest {
     @ParameterizedTest
     @ValueSource(strings = { "org.brlog.safetylight.Activator", "org.brlog.safetylight.model.Environment",
             "org.brlog.safetylight.model.SafetyState", "org.brlog.safetylight.parse.TooltipParser",
-            "org.brlog.safetylight.mapping.MappingRuleSet", "org.brlog.safetylight.settings.ColorProfile",
+            "org.brlog.safetylight.mapping.MappingRuleSet", "org.brlog.safetylight.ui.EnvironmentPalette",
             "org.brlog.safetylight.state.StateResolver", "org.brlog.safetylight.state.SafetyService",
             "org.brlog.safetylight.ui.IndicatorHandler", "org.brlog.safetylight.ui.BadgeImages",
             "org.brlog.safetylight.ui.WindowTracker" })

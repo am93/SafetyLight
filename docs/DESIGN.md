@@ -21,10 +21,10 @@
 | `model` | `Environment` (severity order DEV 0 < SIT 1 < UNKNOWN 2 < UAT 3 < PROD 4), `ServerRef`, `SafetyState`, `Source`, `ManualOverride` | yes |
 | `parse` | `TooltipParser` (single pass, no regex), `TooltipCache` (bounded LRU) | yes |
 | `mapping` | `MappingRule`, `MappingRuleSet` (compiled once, ReDoS step budget), `GuardedCharSequence` | yes |
-| `settings` | `ColorProfile`, `Contrast`, `Settings`, `SettingsCodec` | yes |
+| `settings` | `Contrast`, `Settings` (rules, titlePrefix, showText), `SettingsCodec` | yes |
 | `state` | `Detection`, `StateResolver` (pure), `SafetyService` (per-window state + listeners) | yes |
 | `metrics` | `Metrics` counters and diagnostics text | yes |
-| `ui` | `WindowTracker`, `WindowRegistry`, `SettingsStore`, `IndicatorHandler` (command handler + `IElementUpdater`), `IndicatorCommand`, `BadgeText` (SWT-free), `BadgeImages` (SWT renderer), `IndicatorPanel` (view only), `IndicatorText`, `LayoutDiagnostics` (view only), `SafetyView`, `SafetyPreferencePage`, `RuleDialog`, `TitlePrefix`, `Actions` | static helpers of `TitlePrefix`, `IndicatorText`, `BadgeText` (text/width/scale rules) |
+| `ui` | `WindowTracker`, `WindowRegistry`, `SettingsStore`, `IndicatorHandler` (command handler + `IElementUpdater`), `IndicatorCommand`, `BadgeText` (SWT-free), `EnvironmentPalette` (fixed colours, SWT-free), `BadgeRaster` (SWT-free circle rasteriser), `BadgeImages` (ImageData + PNG files), `IndicatorPanel` (view only), `IndicatorText`, `LayoutDiagnostics` (view only), `SafetyView`, `SafetyPreferencePage`, `RuleDialog`, `TitlePrefix`, `Actions` | static helpers of `TitlePrefix`, `IndicatorText`, `BadgeText` (text/width/scale rules) |
 
 ## Flow
 
@@ -168,3 +168,61 @@ caught and degrade to "no server" (stale); a short status without tooltip text i
 - Widgets may be disposed while an asynchronous update is queued; SWT exceptions in those paths are caught and ignored.
 - `WindowTracker.start` registers the settings listener before reading the rules, so a load finishing in between is seen.
 - The toolbar item binds to the window of its `UIElement`; the popup menu to the active window of the command event.
+
+## Unreleased (after 0.1.5): fixed colours, circular badge
+
+Colours are no longer configurable: the colour preferences, `ColorProfile` and the per-environment colour settings were removed.
+`EnvironmentPalette` (SWT-free, unit-tested) holds the fixed palette as RGB ints: a `centre` and a darker same-hue `edge` per
+environment (DEV green, SIT pastel orange, UAT violet, PROD bright red, UNKNOWN neutral grey); stale and manual states use the colour
+of their environment. The view/panel fallback label uses the centre colour with black or white text chosen by `Contrast`.
+`BadgeRaster` draws the 16x16 (32x32 at 200 %) circle in software: 4x4 supersampled anti-aliased edge, radial gradient from the
+centre colour (highlight slightly up-left) to the rim colour, straight alpha, fully transparent corners. `BadgeImages` converts it to
+`ImageData` with `alphaData`, saves RGBA PNG files and returns the file-URL descriptor exactly as before. The text is only the item text,
+not part of the image. The badge key (and so the file name hash) is `EnvironmentPalette.VERSION` plus the environment name, so 0.1.5 files
+are never reused (they are pruned by the LRU bound). Settings back-compat: `SettingsStore` no longer reads the `colors` preference key (any
+stored value is ignored, decoding cannot fail on it) and removes it on the next save. Risk: transparency is new in the real Designer
+(the earlier alpha badge failed because of the in-memory route, not alpha); if the corners render black or white, switch `BadgeRaster`
+to opaque corners in a toolbar-neutral colour.
+
+## Unreleased: horizontal semaphore badge (research and design)
+
+The toolbar icon is now one wide image: four lights, left to right DEV, SIT, UAT, PROD, the current environment lit in its palette
+colours, the others dark grey (`EnvironmentPalette.offCentre/offEdge`, 0x5C5C5C / 0x303030, clearly darker than the UNKNOWN grey
+0xB0B0B0); UNKNOWN = all four off, text `UNKNOWN`. Text rules are unchanged. Sizes: 64x16 (100 %), 96x24 `@1.5x`, 128x32 `@2x`.
+`BadgeRaster.argb(env, width, height)` draws it (cell = width/4, circle radius = cell/2 - max(0.75, cell/12), so there is a visible gap).
+`EnvironmentPalette.VERSION` is `semaphore-v1`; the cache key is still version + environment, so at most 5 images x 3 variants = 15 files
+(+ pruned leftovers of the circle version) stay far below `MAX_FILES` = 40 (the current three files are never pruned).
+
+**Verdict: FEASIBLE WITH CAVEATS** (one real trap, handled; the rest is cosmetic). Evidence, Eclipse 4.25 jars (javap) and 4.34 sources:
+
+1. No size limit, no scaling or clipping in the E4 bridge. `AbstractContributionItem.updateIcons` -> `getImage` ->
+   `ResourceUtilities.imageDescriptorFromURI` -> `resourceManager.create(descriptor)` -> `item.setImage(image)`; nothing looks at width or height.
+   The image is not resized. Non-square is fine. (`updateIcons` only acts when the `iconURI` string changes; our file name is a hash of the
+   key, so each environment has its own URL.)
+2. **Trap: the Windows toolbar image list is sized by the first image.** `ToolItem.updateImages` creates the list with the bounds of the first
+   image (`display.getImageListToolBar(style, w, h, zoom)`; `ImageList.add` calls `ImageList_SetIconSize` when the list is empty); every later
+   `setImage` goes through `ImageList.put` -> `set(...)`, and the source comment says "the image size has to match the image list icon size"
+   (`copyWithAlpha(hImage, ..., cx, cy)` into the fixed cell). A wide image arriving after a 16x16 static icon would therefore be **clipped to
+   16 px (only the DEV light)**. 4.25 `ImageList.add` has the same `count == 0 -> getBoundsInPixels -> SetIconSize` logic (checked in the jar).
+   Fix applied: the static `icon=` of the command in `plugin.xml` is now `icons/semaphore.png` (64x16, all lights off, plus `@1.5x` and `@2x`),
+   so the very first image of our toolbar already has the wide size. `light.png` (16x16) stays only as the view icon. Our item lives in its own
+   toolbar (`toolbar:org.eclipse.ui.main.toolbar` contribution with id `org.brlog.safetylight.toolbar`), so the image list is not shared with
+   other plug-ins' 16x16 items (the list cache in `Display` is keyed by size anyway). If an old workbench model still has the 16x16 item,
+   start Designer once with `-clean`.
+3. Height: the Win32 toolbar button height is max(image height, font height) plus padding; the image is still 16 px high, so the toolbar does
+   not grow. Width: `ToolItem.updateImages` sets `cx = 0` and calls `parent.layoutItems()`, so the item width is recomputed to image + gap + text;
+   the image part is constant (64 px), only the text part changes as before.
+4. DPI. `URLImageDescriptor.createImage` (4.25 and 4.34) builds `new Image(device, ImageFileNameProvider)`; `getxURL` maps zoom 150 to
+   `<name>@1.5x.png` and 200 to `<name>@2x.png` (both strings are in the 4.25 jar), other zooms give no variant. 4.25
+   `DPIUtil.validateAndGetImagePathAtZoom` asks the provider for the device zoom once and, if null, for 100 (4.34 additionally tries 150/200
+   fallbacks). The device zoom is `DPIUtil.getZoomForAutoscaleProperty`: with the default (`swt.autoScale` unset) it is
+   `max((native + 25) / 100 * 100, 100)`, so 100 % and 125 % and 150 % run at zoom 100 (the 64x16 file is used 1:1 at its pixel size, like
+   every other 16x16 Eclipse icon, which is small at 150 %), 175 % to 274 % at 200 (`@2x`). Only with `-Dswt.autoScale=quarter|exact|half`
+   do 125/150 % become real zooms: 150 uses `@1.5x` (generated, crisp), 125 and 175 have no variant and SWT scales the 100 % image
+   (`autoScaleImageData`, NEAREST on Windows, slightly blocky but still four recognisable circles). The ratio is always 4:1 so the semaphore
+   scales without distortion.
+5. Alpha: the image list path uses `copyWithAlpha` for `TRANSPARENCY_ALPHA` data (the PNG loader keeps `alphaData`), the same as for the circle.
+
+Static icon regeneration: `tools/GenerateSemaphoreIcons.java` (usage in its header). Risks to check in Designer: the item shows all four lights
+(not only DEV), no black or white fringe between the lights, toolbar height unchanged, and the look at 125/150 %.
+

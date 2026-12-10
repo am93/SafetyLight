@@ -8,7 +8,7 @@
          <toolbar id="org.brlog.safetylight.toolbar">
             <command
                   commandId="org.brlog.safetylight.indicator"
-                  icon="icons/light.png"
+                  icon="icons/semaphore.png"
                   id="org.brlog.safetylight.indicator.item"
                   label="SafetyLight"
                   mode="FORCE_TEXT"

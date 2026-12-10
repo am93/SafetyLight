@@ -11,7 +11,6 @@ import org.brlog.safetylight.mapping.RuleKind;
 import org.brlog.safetylight.metrics.Metrics;
 import org.brlog.safetylight.model.Environment;
 import org.brlog.safetylight.parse.TooltipCache;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.brlog.safetylight.settings.Contrast;
 import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.settings.SettingsCodec;
@@ -34,45 +33,11 @@ class StyleTest {
     }
 
     @Test
-    void defaultsAreReadable() {
-        ColorProfile p = ColorProfile.defaults();
-        for (Environment e : Environment.values()) {
-            ColorProfile.Colors c = p.get(e);
-            assertTrue(Contrast.ratio(c.background(), c.foreground()) >= 4.5, e + " text contrast");
-        }
-        ColorProfile.Colors u = p.get(Environment.UNKNOWN);
-        assertTrue(Contrast.ratio(u.background(), 0xFFFFFF) >= 4.5, "UNKNOWN is white text on a vivid warning colour");
-        assertEquals(Contrast.WHITE, u.foreground());
-        assertTrue(u.background() != 0x616161, "no quiet grey");
-        assertEquals(0xC62828, p.get(Environment.PROD).background());
-        assertEquals(0x2E7D32, p.get(Environment.DEV).background());
-    }
-
-    @Test
-    void colorRoundTripAndTolerance() {
-        ColorProfile p = ColorProfile.defaults().with(Environment.DEV, new ColorProfile.Colors(0x010203, 0x040506, 0x070809));
-        assertEquals(p, ColorProfile.decode(p.encode()));
-        assertEquals(ColorProfile.defaults(), ColorProfile.decode(null));
-        assertEquals(ColorProfile.defaults(), ColorProfile.decode("garbage;;=;DEV=zz,1,2;PROD=1,2;FOO=000000,000000,000000"));
-        ColorProfile q = ColorProfile.decode("garbage;DEV=000001,000002,000003;PROD=bad");
-        assertEquals(new ColorProfile.Colors(1, 2, 3), q.get(Environment.DEV));
-        assertEquals(ColorProfile.defaults().get(Environment.PROD), q.get(Environment.PROD));
-        assertEquals(ColorProfile.defaults(), ColorProfile.decode("x".repeat(100_000)));
-    }
-
-    @Test
     void rulesRoundTripPreservesOrderAndPipes() {
         List<MappingRule> rules = List.of(new MappingRule(RuleKind.REGEX, "a|b\\.example\\.test:\\d+", Environment.UAT),
                 new MappingRule(RuleKind.HOST, "dev-is.example.test", Environment.DEV),
                 new MappingRule(RuleKind.HOST_PORT, "dev-is.example.test:5555", Environment.PROD));
         assertEquals(rules, SettingsCodec.decodeRules(SettingsCodec.encodeRules(rules)));
-    }
-
-    @Test
-    void oldGreyUnknownIsMigratedToWarningColour() {
-        ColorProfile q = ColorProfile.decode("UNKNOWN=616161,ffffff,e040fb;DEV=000001,000002,000003");
-        assertEquals(ColorProfile.defaults().get(Environment.UNKNOWN), q.get(Environment.UNKNOWN));
-        assertEquals(new ColorProfile.Colors(1, 2, 3), q.get(Environment.DEV));
     }
 
     @Test
@@ -99,10 +64,6 @@ class StyleTest {
         assertEquals(1, r.size());
         assertEquals(Environment.SIT, r.get(0).environment());
         assertEquals("HOST|SIT|a.example.test", SettingsCodec.encodeRules(r));
-        ColorProfile q = ColorProfile.decode("TEST=000001,000002,000003");
-        assertEquals(new ColorProfile.Colors(1, 2, 3), q.get(Environment.SIT));
-        assertTrue(ColorProfile.defaults().encode().contains("SIT="));
-        assertFalse(ColorProfile.defaults().encode().contains("TEST="));
     }
 
     @Test
@@ -126,6 +87,7 @@ class StyleTest {
         assertTrue(d.rules().isEmpty(), "default rules are empty: everything UNKNOWN");
         assertFalse(d.titlePrefix(), "title prefix is off by default (unverified)");
         assertTrue(d.showText());
+        assertEquals(3, Settings.class.getRecordComponents().length, "rules, titlePrefix, showText: no colour settings");
     }
 
     @Test

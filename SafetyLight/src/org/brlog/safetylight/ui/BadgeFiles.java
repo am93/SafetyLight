@@ -19,8 +19,8 @@ import java.util.Set;
  * SWT-free file handling of the badge PNG cache. Eclipse 4.25 turns the descriptor given to
  * {@code UIElement.setIcon} into an {@code iconURI} only for URL-backed descriptors
  * ({@code MenuHelper.getIconURI}); a descriptor made from {@code ImageData} yields {@code null} and clears the icon.
- * The badge is therefore written once as a real PNG file (plus an {@code @2x} variant that SWT picks on high-DPI
- * displays) and handed out by file URL. Files live in one directory (the plug-in state location), are named from a hash
+ * The badge is therefore written once as a real PNG file (plus {@code @2x} and {@code @1.5x} variants that SWT picks on
+ * high-DPI displays) and handed out by file URL. Files live in one directory (the plug-in state location), are named from a hash
  * of the badge key, are created owner-only where the file system supports it, are written atomically, and the number
  * of files is bounded: the least recently used ones are removed.
  */
@@ -28,6 +28,7 @@ final class BadgeFiles {
     static final String PREFIX = "badge-"; //$NON-NLS-1$
     static final String SUFFIX = ".png"; //$NON-NLS-1$
     static final String SUFFIX_2X = "@2x.png"; //$NON-NLS-1$
+    static final String SUFFIX_15X = "@1.5x.png"; //$NON-NLS-1$
     /** Upper bound of cached PNG files (both variants counted). */
     static final int MAX_FILES = 40;
 

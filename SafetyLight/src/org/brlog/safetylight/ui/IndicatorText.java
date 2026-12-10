@@ -2,8 +2,6 @@ package org.brlog.safetylight.ui;
 
 import org.brlog.safetylight.model.Environment;
 import org.brlog.safetylight.model.SafetyState;
-import org.brlog.safetylight.settings.ColorProfile;
-import org.brlog.safetylight.settings.Contrast;
 
 /**
  * SWT-free text and colour rules of the native-label indicator (toolbar and view). No sizes are computed here: the label
@@ -18,8 +16,6 @@ final class IndicatorText {
     static final String ELLIPSIS = "..."; //$NON-NLS-1$
     /** Maximum length of the state label part (without light and warning sign); longer labels are ellipsized. */
     static final int MAX_LABEL_CHARS = 40;
-    /** Minimum contrast of the text against the background (WCAG AA for normal text). */
-    static final double MIN_CONTRAST = 4.5;
 
     private IndicatorText() {
     }
@@ -58,9 +54,8 @@ final class IndicatorText {
         return text.substring(0, keep).stripTrailing() + ELLIPSIS;
     }
 
-    /** Text colour: the stored foreground when it has at least 4.5:1 contrast, else black or white. */
-    static int textColor(ColorProfile.Colors c) {
-        return Contrast.ratio(c.background(), c.foreground()) >= MIN_CONTRAST ? c.foreground()
-                : Contrast.foregroundFor(c.background());
+    /** Text colour on the fixed background of an environment: black or white, whichever contrasts more. */
+    static int textColor(Environment e) {
+        return EnvironmentPalette.text(e);
     }
 }

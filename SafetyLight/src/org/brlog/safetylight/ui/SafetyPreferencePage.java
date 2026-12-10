@@ -6,21 +6,16 @@ import java.util.List;
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.mapping.MappingRule;
 import org.brlog.safetylight.mapping.MappingRuleSet;
-import org.brlog.safetylight.model.Environment;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.settings.SettingsCodec;
 import org.eclipse.jface.dialogs.MessageDialog;
-import org.eclipse.jface.preference.ColorSelector;
 import org.eclipse.jface.preference.PreferencePage;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -28,7 +23,7 @@ import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 
-/** Preferences > SafetyLight: mapping rules, colours, title prefix, show text. */
+/** Preferences > SafetyLight: mapping rules, title prefix, show text. */
 public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPreferencePage {
     private final List<MappingRule> rules = new ArrayList<>();
     private Table table;
@@ -37,8 +32,6 @@ public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPr
     private Button remove;
     private Button up;
     private Button down;
-    private final ColorSelector[] background = new ColorSelector[Environment.values().length];
-    private final ColorSelector[] light = new ColorSelector[Environment.values().length];
     private Button titlePrefix;
     private Button showText;
     private boolean loadFailed;
@@ -105,19 +98,6 @@ public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPr
         up = button(buttons, "Up", () -> move(-1)); //$NON-NLS-1$
         down = button(buttons, "Down", () -> move(1)); //$NON-NLS-1$
 
-        Group colors = new Group(root, SWT.NONE);
-        colors.setText("Colours (text colour is chosen automatically for contrast)"); //$NON-NLS-1$
-        colors.setLayout(new GridLayout(5, false));
-        colors.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-        for (Environment e : Environment.values()) {
-            int i = e.ordinal();
-            new Label(colors, SWT.NONE).setText(e.name() + ":"); //$NON-NLS-1$
-            new Label(colors, SWT.NONE).setText("Background"); //$NON-NLS-1$
-            background[i] = new ColorSelector(colors);
-            new Label(colors, SWT.NONE).setText("Light"); //$NON-NLS-1$
-            light[i] = new ColorSelector(colors);
-        }
-
         titlePrefix = new Button(root, SWT.CHECK);
         titlePrefix.setText("Prefix the window title with [ENV] (off by default; unverified in Designer)"); //$NON-NLS-1$
         showText = new Button(root, SWT.CHECK);
@@ -138,22 +118,9 @@ public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPr
     private void load(Settings s) {
         rules.clear();
         rules.addAll(s.rules());
-        for (Environment e : Environment.values()) {
-            ColorProfile.Colors c = s.colors().get(e);
-            background[e.ordinal()].setColorValue(toRgb(c.background()));
-            light[e.ordinal()].setColorValue(toRgb(c.light()));
-        }
         titlePrefix.setSelection(s.titlePrefix());
         showText.setSelection(s.showText());
         refreshTable(-1);
-    }
-
-    private static RGB toRgb(int v) {
-        return new RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
-    }
-
-    private static int toInt(RGB c) {
-        return (c.red << 16) | (c.green << 8) | c.blue;
     }
 
     private void refreshTable(int select) {
@@ -264,13 +231,7 @@ public class SafetyPreferencePage extends PreferencePage implements IWorkbenchPr
             setErrorMessage("Settings could not be loaded; nothing was saved."); //$NON-NLS-1$
             return false;
         }
-        ColorProfile p = ColorProfile.defaults();
-        for (Environment e : Environment.values()) {
-            int bg = toInt(background[e.ordinal()].getColorValue());
-            int li = toInt(light[e.ordinal()].getColorValue());
-            p = p.with(e, ColorProfile.Colors.of(bg, li));
-        }
-        if (!SettingsStore.save(new Settings(rules, p, titlePrefix.getSelection(), showText.getSelection()))) {
+        if (!SettingsStore.save(new Settings(rules, titlePrefix.getSelection(), showText.getSelection()))) {
             setErrorMessage("Settings could not be saved (stored settings were not loaded)."); //$NON-NLS-1$
             return false;
         }

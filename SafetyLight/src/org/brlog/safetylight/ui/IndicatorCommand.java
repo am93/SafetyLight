@@ -4,8 +4,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.model.SafetyState;
-import org.brlog.safetylight.settings.ColorProfile;
-import org.brlog.safetylight.settings.Settings;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
@@ -19,11 +17,9 @@ final class IndicatorCommand {
     private IndicatorCommand() {
     }
 
-    /** What the item currently shows: badge label plus colours plus tooltip; equal signatures need no refresh. */
-    static String signature(SafetyState s, Settings st) {
-        ColorProfile.Colors c = st.colors().get(s.environment());
-        return BadgeText.key(BadgeText.label(s), c.background(), IndicatorText.textColor(c)) + '|'
-                + Actions.describe(s);
+    /** What the item currently shows: badge (renderer + environment), label and tooltip; equal signatures need no refresh. */
+    static String signature(SafetyState s) {
+        return BadgeText.key(s.environment()) + '|' + BadgeText.label(s) + '|' + Actions.describe(s);
     }
 
     /**
@@ -59,7 +55,7 @@ final class IndicatorCommand {
         if (shell == null || shell.isDisposed() || tracker.isDisposed()) {
             return;
         }
-        String sig = signature(tracker.service().current(), SettingsStore.get());
+        String sig = signature(tracker.service().current());
         if (sig.equals(tracker.shownSignature())) {
             return;
         }

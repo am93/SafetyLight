@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: SafetyLight Tests
 Bundle-SymbolicName: org.brlog.safetylight.tests
-Bundle-Version: 0.1.5.qualifier
+Bundle-Version: 0.1.6.qualifier
 Bundle-Vendor: brlog
 Fragment-Host: org.brlog.safetylight
 Bundle-RequiredExecutionEnvironment: JavaSE-17

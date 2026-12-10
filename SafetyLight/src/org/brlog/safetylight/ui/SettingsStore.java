@@ -5,7 +5,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.brlog.safetylight.Activator;
 import org.brlog.safetylight.mapping.MappingRuleSet;
-import org.brlog.safetylight.settings.ColorProfile;
 import org.brlog.safetylight.settings.Settings;
 import org.brlog.safetylight.settings.SettingsCodec;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -18,11 +17,12 @@ import org.osgi.service.prefs.BackingStoreException;
 
 /**
  * Holds the current settings in memory. Loading from the instance preferences runs in a background job; saving only
- * touches the in-memory node on the caller and flushes in a job. Only the four SafetyLight keys are ever stored.
+ * touches the in-memory node on the caller and flushes in a job. Only the three SafetyLight keys are ever stored.
  */
 public final class SettingsStore {
     static final String K_RULES = "rules"; //$NON-NLS-1$
-    static final String K_COLORS = "colors"; //$NON-NLS-1$
+    /** Legacy key of the removed colour settings: never read, removed on the next save. */
+    static final String K_COLORS_LEGACY = "colors"; //$NON-NLS-1$
     static final String K_TITLE = "titlePrefix"; //$NON-NLS-1$
     static final String K_TEXT = "showText"; //$NON-NLS-1$
 
@@ -97,7 +97,6 @@ public final class SettingsStore {
             IEclipsePreferences n = InstanceScope.INSTANCE.getNode(Activator.PLUGIN_ID);
             Settings d = Settings.defaults();
             s = new Settings(SettingsCodec.decodeRules(n.get(K_RULES, "")), //$NON-NLS-1$
-                    ColorProfile.decode(n.get(K_COLORS, "")), //$NON-NLS-1$
                     SettingsCodec.decodeBoolean(n.get(K_TITLE, null), d.titlePrefix()),
                     SettingsCodec.decodeBoolean(n.get(K_TEXT, null), d.showText()));
             publish(s);
@@ -120,7 +119,7 @@ public final class SettingsStore {
         IEclipsePreferences n = InstanceScope.INSTANCE.getNode(Activator.PLUGIN_ID);
         synchronized (SettingsStore.class) {
             n.put(K_RULES, SettingsCodec.encodeRules(s.rules()));
-            n.put(K_COLORS, SettingsCodec.encodeColors(s.colors()));
+            n.remove(K_COLORS_LEGACY); // colours are fixed now; drop old stored data
             n.putBoolean(K_TITLE, s.titlePrefix());
             n.putBoolean(K_TEXT, s.showText());
             publish(s);

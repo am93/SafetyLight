@@ -79,35 +79,13 @@ class BadgeTextTest {
     }
 
     @Test
-    void widthFromCharCount() {
-        assertEquals(36, BadgeText.widthLogical(0));
-        assertEquals(36, BadgeText.widthLogical(3));
-        assertEquals(36, BadgeText.widthLogical(4));
-        assertEquals(42, BadgeText.widthLogical(5));
-        assertEquals(54, BadgeText.widthLogical(7));
-        assertEquals(54, BadgeText.widthLogical(50)); // capped
-        assertEquals(16, BadgeText.HEIGHT);
-    }
-
-    @Test
     void scaleToZoom() {
         assertEquals(16, BadgeText.scale(16, 100));
         assertEquals(20, BadgeText.scale(16, 125));
         assertEquals(24, BadgeText.scale(16, 150));
         assertEquals(32, BadgeText.scale(16, 200));
-        assertEquals(68, BadgeText.scale(54, 125));
         assertEquals(16, BadgeText.scale(16, 0));
         assertEquals(1, BadgeText.scale(1, 10));
-    }
-
-    @Test
-    void outlineIsDarkerAndKeyDiffers() {
-        assertEquals(0x000000, BadgeText.outline(0x000000));
-        assertEquals(0x6C0000, BadgeText.outline(0xB40000 + 0x0000));
-        assertTrue(BadgeText.outline(0xC62828) < 0xC62828);
-        assertNotEquals(BadgeText.key("DEV", 0x2E7D32, 0xFFFFFF), BadgeText.key("DEV", 0x2E7D32, 0x000000));
-        assertNotEquals(BadgeText.key("DEV", 1, 2), BadgeText.key("SIT", 1, 2));
-        assertEquals(BadgeText.key("DEV", 1, 2), BadgeText.key("DEV", 1, 2));
     }
 
     @Test
@@ -122,18 +100,23 @@ class BadgeTextTest {
     }
 
     @Test
-    void describeOpaqueImage() {
-        org.eclipse.swt.graphics.ImageData d = new org.eclipse.swt.graphics.ImageData(10, 6, 24,
-                new org.eclipse.swt.graphics.PaletteData(0xFF0000, 0x00FF00, 0x0000FF));
-        for (int y = 0; y < 6; y++) {
-            for (int x = 0; x < 10; x++) {
-                d.setPixel(x, y, 0x2E7D32);
-            }
+    void keyDependsOnEnvironmentAndRendererVersionOnly() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Environment e : Environment.values()) {
+            assertTrue(BadgeText.key(e).contains(EnvironmentPalette.VERSION));
+            assertEquals(BadgeText.key(e), BadgeText.key(e));
+            keys.add(BadgeText.key(e));
+            names.add(BadgeFiles.baseName(BadgeText.key(e)));
         }
-        d.setPixel(5, 3, 0xFFFFFF);
-        String s = BadgeImages.describe(d, 0x2E7D32);
-        assertTrue(s.startsWith("10x6, depth 24, alphaData=false, alpha=-1, transparentPixel=-1, centre=ffffff, corner=2e7d32"), s);
-        assertTrue(s.endsWith("background-coloured pixels=59 of 60"), s);
-        assertEquals("none", BadgeImages.describe(null, 0));
+        assertEquals(5, keys.size());
+        assertEquals(5, names.size());
+        // a 0.1.5 style key (label|bg|fg) never hashes to a current file name
+        assertTrue(!names.contains(BadgeFiles.baseName("DEV|2e7d32|ffffff")));
+        assertEquals(16, BadgeText.SIZE);
+        assertEquals(64, BadgeText.WIDTH);
+        assertEquals("semaphore-v1", EnvironmentPalette.VERSION);
+        // at most 5 images x 3 DPI variants must stay well below the file bound
+        assertTrue(Environment.values().length * 3 < BadgeFiles.MAX_FILES);
     }
 }

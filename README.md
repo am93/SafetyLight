@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.5-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.6-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -42,7 +42,7 @@ Preferences > SafetyLight:
   Example rules (invented hosts): `HOST_PORT dev-is.example.test:5555 -> DEV`, `HOST uat-is.example.test -> UAT`,
   `REGEX prod-is-\d+\.example\.test:\d+ -> PROD`.
 - **Default is no rules**: everything is UNKNOWN until you configure it (a hint is shown).
-- **Colours** per environment (background and light; the text colour is chosen automatically for contrast).
+- **Colours are fixed, not configurable** (unreleased, after 0.1.5): DEV green, SIT pastel orange, UAT violet, PROD bright red, UNKNOWN neutral grey; each light has a darker shade of its own hue on the rim; lights that are off are dark grey. Old stored colour settings are ignored and removed on the next save.
 - **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light in the SafetyLight view. The toolbar item always shows its short text (`DEV`, `PROD?`, `M:DEV`, `UNKNOWN`) next to the badge, whatever this setting says.
 
 The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics, Preferences.
@@ -51,11 +51,9 @@ The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, 
 
 The indicator is a **native toolbar command item**, contributed like the Save or Debug buttons
 (`toolbar:org.eclipse.ui.main.toolbar`, command `org.brlog.safetylight.indicator`, always-enabled handler). The toolbar sizes
-it itself. Its icon is a generated badge, 16 px high at 100 %: a rounded rectangle in the environment colour with a thin darker
-outline and the text `DEV`, `SIT`, `UAT`, `PROD` or `UNKNOWN`; stale states `PROD?`, `UAT?`, `DEV?` (last known server, the
+it itself. Its icon is a generated horizontal semaphore, 64x16 (96x24 `@1.5x`, 128x32 `@2x`), with four lights left to right DEV, SIT, UAT, PROD: the light of the current environment is lit in its fixed colour (subtle gradient, darker rim), the other three are dark grey; UNKNOWN shows all four off. Transparent outside the lights; next to it the item text is `DEV`, `SIT`, `UAT`, `PROD` or `UNKNOWN`; stale states `PROD?`, `UAT?`, `DEV?` (last known server, the
 active editor shows none); manual `M:DEV`; manual but a more critical server is active `PROD!`. The tooltip carries server,
-package, environment and source. Clicking opens the menu at the mouse position. The badge is rendered with SWT for the zoom the
-toolbar asks for (100/125/150/200 %). Before the first update the item shows the static `light.png`.
+package, environment and source. Clicking opens the menu at the mouse position. The semaphore is rasterised in software (no GC) and saved as PNG at 100 %, 150 % and 200 %. Before the first update the item shows the static all-off `semaphore.png` (it must be the wide size: the Windows toolbar fixes its image size on the first image, see docs/DESIGN.md).
 
 **Three attempts with a custom control in the main toolbar failed in Designer 11.1 (Windows 11, high DPI):**
 1. 0.1.0, painted `Canvas` control: a very wide bar only a few pixels high.
