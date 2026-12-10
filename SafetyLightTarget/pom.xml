@@ -4,7 +4,7 @@
   <parent>
     <groupId>org.brlog.safetylight</groupId>
     <artifactId>org.brlog.safetylight.parent</artifactId>
-    <version>0.1.6-SNAPSHOT</version>
+    <version>0.1.7-SNAPSHOT</version>
   </parent>
   <artifactId>org.brlog.safetylight.target</artifactId>
   <packaging>eclipse-target-definition</packaging>

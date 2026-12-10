@@ -43,6 +43,7 @@ final class WindowTracker implements IPartListener2, IPropertyListener {
     private final Consumer<SafetyState> stateListener = s -> requestItemRefresh();
     private volatile String shownSignature;
     private volatile boolean disposed;
+    private final PositionController.Restore positionRestore = new PositionController.Restore();
 
     WindowTracker(IWorkbenchWindow window) {
         this.window = window;
@@ -55,6 +56,10 @@ final class WindowTracker implements IPartListener2, IPropertyListener {
 
     SafetyService service() {
         return service;
+    }
+
+    PositionController.Restore positionRestore() {
+        return positionRestore;
     }
 
     boolean isDisposed() {

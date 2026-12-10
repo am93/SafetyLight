@@ -25,6 +25,8 @@ public final class Metrics {
     private volatile String iconPath = "(none yet)";
     private volatile String iconDescriptor = "(none yet)";
     private volatile String iconUrl = "(none yet)";
+    private volatile String restoreOutcome = "not run";
+    private volatile String positionStored = "(not read yet)";
 
     public void event() {
         events.incrementAndGet();
@@ -94,6 +96,16 @@ public final class Metrics {
         iconUrl = url;
     }
 
+    /** Outcome of the last toolbar position restore attempt (short text, toolbar ids only). */
+    public void restore(String outcome) {
+        restoreOutcome = outcome;
+    }
+
+    /** The stored toolbar position as last read or written (encoded; ids and numbers only). */
+    public void positionStored(String encoded) {
+        positionStored = encoded;
+    }
+
     public long itemRefreshes() {
         return itemRefreshes.get();
     }
@@ -154,6 +166,8 @@ public final class Metrics {
         sb.append("UIElement class: ").append(elementClass).append('\n');
         sb.append("icon: route ").append(iconPath).append(", descriptor class ").append(iconDescriptor)
                 .append(", url ").append(iconUrl).append('\n');
+        sb.append("toolbar position: restore ").append(restoreOutcome).append("; stored ").append(positionStored)
+                .append('\n');
         sb.append("mapping rules: ").append(ruleCount).append('\n');
         sb.append("regex evaluations aborted: ").append(MappingRuleSet.regexAborts()).append('\n');
         if (state != null) {

@@ -48,6 +48,7 @@ public final class WindowRegistry {
                 PlatformUI.getWorkbench().addWindowListener(windowListener);
             }
             SettingsStore.ensureLoadedAsync();
+            PositionController.installShutdownHook();
             t = new WindowTracker(window);
             TRACKERS.put(window, t);
             t.start();
@@ -67,6 +68,7 @@ public final class WindowRegistry {
             t.dispose();
         }
         TRACKERS.clear();
+        PositionController.removeShutdownHook();
         if (windowListener != null) {
             try {
                 PlatformUI.getWorkbench().removeWindowListener(windowListener);

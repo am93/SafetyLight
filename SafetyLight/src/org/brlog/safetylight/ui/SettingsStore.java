@@ -17,7 +17,7 @@ import org.osgi.service.prefs.BackingStoreException;
 
 /**
  * Holds the current settings in memory. Loading from the instance preferences runs in a background job; saving only
- * touches the in-memory node on the caller and flushes in a job. Only the three SafetyLight keys are ever stored.
+ * touches the in-memory node on the caller and flushes in a job. Only the SafetyLight keys are ever stored (the toolbar position keys belong to {@link PositionStore}).
  */
 public final class SettingsStore {
     static final String K_RULES = "rules"; //$NON-NLS-1$

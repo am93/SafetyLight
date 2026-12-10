@@ -226,3 +226,25 @@ colours, the others dark grey (`EnvironmentPalette.offCentre/offEdge`, 0x5C5C5C 
 Static icon regeneration: `tools/GenerateSemaphoreIcons.java` (usage in its header). Risks to check in Designer: the item shows all four lights
 (not only DEV), no black or white fringe between the lights, toolbar height unchanged, and the look at 125/150 %.
 
+## Toolbar position across restarts
+
+**Root cause (read in the 4.34 sources, bytecode of the 4.25 jars checked for the same calls):**
+`plugin.xml` menuContribution at `toolbar:org.eclipse.ui.main.toolbar` is a trim contribution
+(`MenuAdditionCacheEntry.isInWorkbenchTrim` / `processTrimChildren`: an `MTrimContribution` with parent `org.eclipse.ui.main.toolbar`, position
+`after=additions`, and an `MToolBar` whose `persistedState` has `persistState=false`). `TrimBarRenderer.processContents` calls
+`ContributionsAnalyzer.processAddition(MTrimBar, ...)` which copies the toolbar, sets `persistState=false` on the copy and inserts it at
+`getIndex("after=additions")`. `E4XMISave.saveElement` skips every element with `persistState=false`, so `workbench.xmi` never contains the
+toolbar. A drag (`TrimDropAgent.dock`: not rendered, remove, add at index, rendered) changes the in-memory model only. The next start re-inserts it at the
+default place; the order of the persisted toolbars (File, Edit, ...) is restored, which is why only this one "jumps".
+`CoolBarToTrimManager.getLockLayout()` is constant false and `LockToolBarHandler` only toggles the `NoMove`/`Draggable` tags: Lock does not store a position.
+No `IPresentationEngine` tag or `getPersistedState` key makes a contributed toolbar persistent through public API. `-clearPersistedState` deletes the workbench.xmi
+(all toolbar order is lost); `-clean` does not touch it. Whether Designer's own application model resets trim at startup is UNVERIFIED (not testable here).
+
+**Solution (UNVERIFIED in Designer):** `layout.TrimPosition` (SWT-free, unit-tested) holds side, bar id, index (diagnostics only) and up to 3 neighbour ids on each side,
+with a tolerant codec and the placement rule (after the nearest remembered predecessor that exists, else before the nearest successor, else leave alone).
+`ui.ToolbarPlacement` reads and moves the toolbar with the public e4 model API (optional bundles) in the same sequence as `TrimDropAgent.dock`.
+`ui.PositionController` captures the position in `IWorkbenchListener.preShutdown` (trim bars still intact; no polling, no model listeners; `IEventBroker`
+is in `org.eclipse.e4.core.services`, which is not required) and restores from the first `updateElement` of each window via `asyncExec` (after the contribution pass),
+with at most two one-shot retries (2 s, 3 s) for toolbars other plugins add late. A restore that never finished does not overwrite the stored position at exit unless the toolbar was moved since.
+After a move the item is refreshed (re-rendering recreates the tool item). Everything is guarded by try/catch and reported in the diagnostics (`toolbar position:` lines).
+Known limits: a kill/crash loses a drag made in that session (use "Save toolbar position now"); neighbours that no longer exist degrade to a no-op.

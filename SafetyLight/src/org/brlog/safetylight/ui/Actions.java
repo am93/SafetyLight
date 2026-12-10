@@ -34,6 +34,7 @@ final class Actions {
     /** One line about the e4 tool item; never throws (the e4 bundles are optional). */
     private static String modelProbe() {
         String info;
+        String pos = null;
         try {
             IWorkbenchWindow w = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
             if (w == null) {
@@ -41,10 +42,14 @@ final class Actions {
                 w = all.length > 0 ? all[0] : null;
             }
             info = ToolItemProbe.describe(w);
+            pos = ToolbarPlacement.describe(w);
         } catch (RuntimeException | LinkageError e) {
             info = "probe unavailable: " + e.getClass().getSimpleName(); //$NON-NLS-1$
+            pos = pos == null ? info : pos;
         }
-        return "tool item model (probed now): " + info + '\n'; //$NON-NLS-1$
+        PositionStore.Stored st = PositionStore.cached();
+        return "tool item model (probed now): " + info + '\n' //$NON-NLS-1$
+                + "toolbar position now: " + pos + "; remember " + (st == null || st.remember()) + '\n'; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     static void openPreferences(Shell shell) {

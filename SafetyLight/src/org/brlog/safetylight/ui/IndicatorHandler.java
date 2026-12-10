@@ -57,6 +57,15 @@ public class IndicatorHandler extends AbstractHandler implements IElementUpdater
             item(menu, "Manual: " + mo.name(), current == mo, () -> service.setOverride(mo)); //$NON-NLS-1$
         }
         new MenuItem(menu, SWT.SEPARATOR);
+        MenuItem remember = new MenuItem(menu, SWT.CHECK);
+        remember.setText("Remember toolbar position"); //$NON-NLS-1$
+        remember.setSelection(PositionController.isRemembering());
+        remember.addListener(SWT.Selection, e -> PositionController.setRemember(w, remember.getSelection()));
+        MenuItem saveNow = new MenuItem(menu, SWT.PUSH);
+        saveNow.setText("Save toolbar position now"); //$NON-NLS-1$
+        saveNow.setEnabled(remember.getSelection());
+        saveNow.addListener(SWT.Selection, e -> PositionController.saveNow(w, false));
+        new MenuItem(menu, SWT.SEPARATOR);
         MenuItem copy = new MenuItem(menu, SWT.PUSH);
         copy.setText("Copy SafetyLight diagnostics"); //$NON-NLS-1$
         copy.addListener(SWT.Selection, e -> Actions.copyDiagnostics(display, service, null));
@@ -118,6 +127,7 @@ public class IndicatorHandler extends AbstractHandler implements IElementUpdater
             }
             tracker.shownSignature(IndicatorCommand.signature(s));
             Activator.metrics().itemUpdated(label);
+            PositionController.onItemUpdated(w, tracker.positionRestore());
         } catch (RuntimeException | LinkageError e) {
             Activator.log("Cannot update indicator item", e); //$NON-NLS-1$
             Activator.metrics().error("updateElement: " + e); //$NON-NLS-1$

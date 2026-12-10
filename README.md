@@ -4,7 +4,7 @@ SafetyLight is an Eclipse plug-in for IBM webMethods Designer 11.1 (Eclipse 4.25
 light plus text) for the environment (DEV, SIT, UAT, PROD, UNKNOWN) of the Integration Server that the active editor
 belongs to, so that you notice before you edit something on PROD.
 
-> **Status: early version 0.1.6-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
+> **Status: early version 0.1.7-SNAPSHOT (toolbar reworked to a native command item, not yet retested). Built and unit-tested, but never run inside Designer.** See
 > [What is verified](#what-is-verified-and-what-is-not).
 
 ## How it works
@@ -45,7 +45,18 @@ Preferences > SafetyLight:
 - **Colours are fixed, not configurable** (unreleased, after 0.1.5): DEV green, SIT pastel orange, UAT violet, PROD bright red, UNKNOWN neutral grey; each light has a darker shade of its own hue on the rim; lights that are off are dark grey. Old stored colour settings are ignored and removed on the next save.
 - **Window title prefix** `[PROD] ` (default **off**, works in Designer 11.1 per user photo, see below; only a prefix SafetyLight added itself is ever removed) and **show text** next to the light in the SafetyLight view. The toolbar item always shows its short text (`DEV`, `PROD?`, `M:DEV`, `UNKNOWN`) next to the badge, whatever this setting says.
 
-The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, Copy SafetyLight diagnostics, Preferences.
+The toolbar item's menu (click it): Auto detect, Manual DEV / SIT / UAT / PROD, Remember toolbar position, Save toolbar position now, Copy SafetyLight diagnostics, Preferences.
+
+### Keeping the toolbar where you dragged it (UNVERIFIED in Designer)
+
+Eclipse never saves a toolbar that comes from `plugin.xml` (`persistState=false`), so after a restart it is put back at
+its default place (`after=additions`). SafetyLight therefore remembers the position itself: at exit it stores the side of
+the trim bar and the ids of the nearest toolbars before and after it (instance preferences, keys `toolbarPosition` and
+`rememberToolbarPosition`), and moves the toolbar back right after startup, the same way a drag does. It is on by default;
+untick **Remember toolbar position** in the item's menu to switch it off and forget the position. **Save toolbar position
+now** stores it immediately (use it if the IDE may be killed instead of closed). "Lock the Toolbars" only prevents dragging
+and does not keep a position. "Copy SafetyLight diagnostics" shows the current position, the stored one and the restore result.
+Details and evidence: docs/DESIGN.md, "Toolbar position across restarts".
 
 ## The toolbar item (0.1.2, UNVERIFIED in Designer)
 

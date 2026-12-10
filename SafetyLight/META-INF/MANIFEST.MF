@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: SafetyLight
 Bundle-SymbolicName: org.brlog.safetylight;singleton:=true
-Bundle-Version: 0.1.6.qualifier
+Bundle-Version: 0.1.7.qualifier
 Bundle-Activator: org.brlog.safetylight.Activator
 Bundle-Vendor: brlog
 Bundle-RequiredExecutionEnvironment: JavaSE-17
@@ -16,6 +16,7 @@ Require-Bundle: org.eclipse.ui,
  org.eclipse.e4.ui.model.workbench;resolution:=optional,
  org.eclipse.e4.ui.workbench;resolution:=optional
 Export-Package: org.brlog.safetylight,
+ org.brlog.safetylight.layout,
  org.brlog.safetylight.mapping,
  org.brlog.safetylight.metrics,
  org.brlog.safetylight.model,
