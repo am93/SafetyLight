@@ -106,6 +106,32 @@ final class ToolbarPlacement {
         return "applied: moved to index " + idx; //$NON-NLS-1$
     }
 
+    /** Default position: the last child of the trim bar that holds the toolbar (the rightmost item of a top bar). */
+    static String moveToEnd(IWorkbenchWindow window) {
+        MTrimmedWindow tw = window == null ? null : window.getService(MTrimmedWindow.class);
+        if (tw == null) {
+            return "not applicable: no trimmed window"; //$NON-NLS-1$
+        }
+        for (MTrimBar bar : tw.getTrimBars()) {
+            for (MTrimElement own : bar.getChildren()) {
+                if (!TOOLBAR_ID.equals(own.getElementId())) {
+                    continue;
+                }
+                List<MTrimElement> kids = bar.getChildren();
+                if (kids.get(kids.size() - 1) == own) {
+                    return "already last"; //$NON-NLS-1$
+                }
+                boolean rendered = own.isToBeRendered();
+                own.setToBeRendered(false);
+                kids.remove(own);
+                kids.add(own);
+                own.setToBeRendered(rendered);
+                return "applied: moved to the end"; //$NON-NLS-1$
+            }
+        }
+        return "not applicable: toolbar not in the model"; //$NON-NLS-1$
+    }
+
     private static MTrimBar targetBar(MTrimmedWindow tw, TrimPosition saved) {
         MTrimBar bySide = null;
         for (MTrimBar bar : tw.getTrimBars()) {

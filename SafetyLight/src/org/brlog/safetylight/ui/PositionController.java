@@ -77,8 +77,17 @@ final class PositionController {
                 outcome = "disabled (remember toolbar position is off)"; //$NON-NLS-1$
                 fin = true;
             } else if (stored.position() == null) {
-                outcome = stored.raw().isEmpty() ? "nothing stored yet" : "stored value unreadable, ignored"; //$NON-NLS-1$ //$NON-NLS-2$
-                fin = true;
+                if (stored.raw().isEmpty()) {
+                    // default: the rightmost item of the trim bar
+                    outcome = "nothing stored yet, default far right: " + ToolbarPlacement.moveToEnd(window); //$NON-NLS-1$
+                    fin = outcome.contains("applied") || outcome.contains("already"); //$NON-NLS-1$ //$NON-NLS-2$
+                    if (outcome.contains("applied")) { //$NON-NLS-1$
+                        refreshItem(window);
+                    }
+                } else {
+                    outcome = "stored value unreadable, ignored"; //$NON-NLS-1$
+                    fin = true;
+                }
             } else {
                 outcome = ToolbarPlacement.restore(window, stored.position());
                 fin = outcome.startsWith("applied") || outcome.startsWith("already"); //$NON-NLS-1$ //$NON-NLS-2$
